@@ -1,9 +1,9 @@
 {
- "description": "The largest opening: 10,000 fish, 32 kittens, 500 comfort, three cannons and five stations, thirteen shop offers, upgrades to level 9, heavy wave budgets and twelve floor choices. Floors are layouts of the lane rules (12 x 10, one entrance, four lots), so the floor-size overrides below do not change them and only four of the five stations fit. Replaces tools/extreme_source_tuning.py --profile high, whose values were literals in sim source and now live in definitions.",
+ "description": "The largest opening: 10,000 fish, 32 kittens, 500 comfort, three cannons and five stations, thirteen regular shop offers, upgrades to level 9, heavy wave budgets and twelve floor choices. Floors are layouts of the lane rules (12 x 10, one entrance, four lots), so the floor-size overrides below do not change them and only four of the five stations fit. Replaces tools/extreme_source_tuning.py --profile high, whose values were literals in sim source and now live in definitions.",
  "sweep": {"modes": ["v1"], "strategies": ["baseline", "idle"], "seeds": [42]},
  "definitions": {
-  "rulesets.RULESETS": {"*": {"starting_kit": {
-   "fish": 10000, "kittens": 32, "inventory": {"cannon": 3, "academy": 1, "toy": 1, "ranger": 1},
+  "rulesets.RULESETS": {"cat-tower-v1-godot4.7.2": {"starting_kit": {
+   "fish": 10000, "kittens": 32, "inventory": {"cannon": 3},
    "stations": ["kitchen", "cardboard", "academy", "toy", "infirmary"]
   }}},
   "economy.MAX_EQUIPMENT_LEVEL": 9,
@@ -17,7 +17,7 @@
  "expect": [
   {
    "name": "a new tower opens with the overridden kit, comfort, shop and floor",
-   "start": {"fish": 10000, "kittens": 32, "comfort": 500, "shop": 13,
+   "start": {"fish": 10000, "kittens": 32, "comfort": 500, "shop": 13, "inventory": {"cannon": 3},
     "stations": ["kitchen", "cardboard", "academy", "toy"],
     "width": 12, "height": 10, "entries": 1, "slots": 4}
   }

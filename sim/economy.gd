@@ -150,7 +150,12 @@ static func _draw_shop(s: RunState) -> Array[String]:
 		func(kind: String) -> bool: return Data.has_tag(kind, "first_offer")
 	)
 	var first := Random.pick(Random.derive(s.seed, Random.SHOP, [s.wave, s.rerolls, 0]), first_pool)
-	if s.ruleset.descending and s.prestige_generation == 0 and s.rerolls == 0:
+	if (
+		TowerData.SHOP_OFFERS == 4
+		and s.ruleset.descending
+		and not s.prestige_generation
+		and not s.rerolls
+	):
 		match s.wave:
 			1:
 				return [first, "mine", "wrapper", Data.LURE]

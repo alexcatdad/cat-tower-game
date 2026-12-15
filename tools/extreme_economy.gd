@@ -288,8 +288,10 @@ func _production(s: RunState) -> Dictionary:
 		),
 		"Storage milestone and capacity-limited mine delivery were inconsistent"
 	)
+	# With 1,000 kills and no leaks, V1 pays 333 kill fish, 3 base and 2 bonus.
+	var wave_fish := 338
 	_expect(
-		s.fish == previous_fish + 1005 + crafted_fish + overflow_fish,
+		s.fish == previous_fish + wave_fish + crafted_fish + overflow_fish,
 		"Overflow sales or regular settlement credited the wrong amount"
 	)
 	_expect(

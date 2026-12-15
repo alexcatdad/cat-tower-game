@@ -1,9 +1,9 @@
 {
- "description": "The smallest opening: no fish and no crew, two comfort, one cannon and a kitchen, one shop offer, no upgrades, tiny wave budgets, and a single floor choice. Floors are layouts of the lane rules (12 x 10, one entrance, four lots), so the floor-size overrides below do not change them. Replaces tools/extreme_source_tuning.py --profile low, whose values were literals in sim source and now live in definitions.",
+ "description": "The smallest opening: no fish and no crew, two comfort, one cannon and a kitchen, one regular shop offer, no upgrades, tiny wave budgets, and a single floor choice. Floors are layouts of the lane rules (12 x 10, one entrance, four lots), so the floor-size overrides below do not change them. Replaces tools/extreme_source_tuning.py --profile low, whose values were literals in sim source and now live in definitions.",
  "sweep": {"modes": ["v1"], "strategies": ["baseline", "idle"], "seeds": [42]},
  "definitions": {
-  "rulesets.RULESETS": {"*": {"starting_kit": {
-   "fish": 0, "kittens": 0, "inventory": {"cannon": 1, "academy": 0, "toy": 0, "ranger": 1}, "stations": ["kitchen"]
+  "rulesets.RULESETS": {"cat-tower-v1-godot4.7.2": {"starting_kit": {
+   "fish": 0, "kittens": 0, "inventory": {"cannon": 1}, "stations": ["kitchen"]
   }}},
   "economy.MAX_EQUIPMENT_LEVEL": 1,
   "combat.WAVE_BUDGET_BASE": 3,
@@ -16,7 +16,7 @@
  "expect": [
   {
    "name": "a new tower opens with the overridden kit, comfort, shop and floor",
-   "start": {"fish": 0, "kittens": 0, "comfort": 2, "shop": 1, "stations": ["kitchen"],
+   "start": {"fish": 0, "kittens": 0, "comfort": 2, "shop": 1, "inventory": {"cannon": 1}, "stations": ["kitchen"],
     "width": 12, "height": 10, "entries": 1, "slots": 4}
   }
  ]
