@@ -5,6 +5,8 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+  schedule:
+    - cron: '23 3 * * *'
 
 permissions:
   contents: read
@@ -12,7 +14,12 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    name: ${{ matrix.suite }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [verify, stress, scaling, campaigns]
     env:
       GODOT_RELEASE: https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable
     steps:
@@ -31,9 +38,38 @@ jobs:
           echo '409044617b6f06517c1035e55ca38c8c856ff8b650e41bc2aa1ef82d5903a23e  just.tgz' | sha256sum -c -
           tar -xzf just.tgz -C bin just
           echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
-      - run: just verify 4
+      - name: Verify game and sound effects
+        if: matrix.suite == 'verify'
+        run: |
+          just verify 4
+          just sfx-check
+      - name: Full fuzzing, save mutations and extreme fixtures
+        if: matrix.suite == 'stress'
+        run: just test-slow
+      - name: Board sizes, hostile commands and 100-floor campaign
+        if: matrix.suite == 'scaling'
+        run: |
+          just test-board-sizes
+          just lane-hunt 32 500
+          just sweep tools/profiles/lanes-100.json --report > lanes-100.json
+      - name: Replay determinism and balance trends
+        if: matrix.suite == 'campaigns'
+        run: |
+          just scale-test 16 v1 > replay.json
+          just balance-report-wide > balance.json
+      - name: Save simulation reports
+        if: always() && matrix.suite != 'verify'
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.suite }}-reports
+          retention-days: 7
+          path: |
+            session-progress/extreme-*/*.json
+            lanes-100.json
+            replay.json
+            balance.json
       - name: Export browser game
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        if: matrix.suite == 'verify' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
         run: |
           curl -fsSL --retry 3 "$GODOT_RELEASE/Godot_v4.7.2-stable_export_templates.tpz" -o "$RUNNER_TEMP/templates.tpz"
           echo "f298490b8d44d934be425a5a65a51bf15f422428b229a06a6e11d9ffea248011  $RUNNER_TEMP/templates.tpz" | sha256sum -c -
@@ -50,13 +86,13 @@ jobs:
           done
           cp art/brand/OFL.txt build/web/
       - uses: actions/upload-pages-artifact@v4
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        if: matrix.suite == 'verify' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
         with:
           path: build/web
 
   deploy:
     needs: build
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
