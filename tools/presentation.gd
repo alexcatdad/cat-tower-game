@@ -370,6 +370,7 @@ static func _event_detail(code: String, fields: Dictionary, language: String) ->
 					else "r12_event.arrival_none"
 				)
 				fields.arrival = text(arrival_key, language, fields)
+				fields.kill_fish = _whole(fields.fish) - 3 - _whole(fields.no_arrival_bonus)
 				return " " + text("r11_event.wave_earned", language, fields)
 		"crew_assigned":
 			if _whole(fields.get("previous", -1)) >= 0:
@@ -684,7 +685,10 @@ static func inspection(snapshot: Dictionary, language: String) -> Dictionary:
 		var preview: Dictionary = snapshot.preview
 		if preview.has("budget"):
 			preview.budget_note = text("recheck_preview.budget", language, preview)
-			preview.reward_note = text("r13_preview.reward", language)
+			var reward_key := (
+				"v1_preview.reward" if snapshot.get("mode") == "v1" else "r13_preview.reward"
+			)
+			preview.reward_note = text(reward_key, language)
 		if preview.has("pattern"):
 			var pattern: String = preview.pattern
 			preview.pattern_label = text("raid." + pattern, language)

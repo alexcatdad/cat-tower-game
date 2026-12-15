@@ -268,6 +268,10 @@ func _process(delta: float) -> void:
 				hud.toast("The bed is exposed! Tap Scout to prepare.")
 			else:
 				hud.toast("Tap Scout for the boss’s weak spot.")
+	var inspecting := is_instance_valid(hud.inspector.inspection)
+	_update_corner_controls(inspecting)
+	if inspecting:
+		return
 	var events := session.advance(int(delta * 1_000_000.0))
 	if telemetry != null:
 		telemetry.frame(delta)
@@ -405,10 +409,7 @@ func _fit() -> void:
 		sound_y = 8 + hud.safe.x
 	sound.position = Vector2(size.x - 106 - hud.safe.w, sound_y)
 	context_button.position = sound.position - (Vector2(104, 0) if hud.portrait else Vector2(0, 56))
-	context_button.visible = (
-		not story.visible
-		and (session.phase() == "CONCLAVE" or (session.is_paused() and Telemetry.enabled()))
-	)
+	_update_corner_controls(is_instance_valid(hud.inspector.inspection))
 	var cover := hud.insets()
 	var top := hud.top_height()
 	if hud.portrait and _view == "wave" and session.phase() in ["COMBAT", "PAUSED"]:
@@ -421,7 +422,7 @@ func _fit() -> void:
 	if not hud.portrait and hud._popup.visible:
 		left += Hud.PANEL_WIDTH + 24.0
 	var room := Vector2(size.x - left - cover.x, size.y - top - cover.y)
-	var margin := 0.96 if choosing else (0.945 if hud.portrait else 0.96)
+	var margin := 0.96 if choosing else (0.995 if hud.portrait else 0.96)
 	rig.base_zoom = minf(room.x / bounds.size.x, room.y / bounds.size.y) * margin
 	rig.min_zoom = 1.0 if hud.portrait else 0.6
 	rig.zoom_factor = maxf(rig.zoom_factor, rig.min_zoom)
@@ -436,8 +437,19 @@ func _fit() -> void:
 		rig.visible = tower.reached(tower.shown_index())
 		rig.base_zoom = minf(deck.size.x / bounds.size.x, deck.size.y / bounds.size.y) * 0.88
 		rig.center_shift = deck.get_center() - size * 0.5
-		context_button.visible = false
 	stations.right_margin = cover.x
+
+
+func _update_corner_controls(inspecting: bool) -> void:
+	sound.visible = not inspecting
+	context_button.visible = (
+		not inspecting
+		and not story.visible
+		and _view != "tower"
+		and (session.phase() == "CONCLAVE" or (session.is_paused() and Telemetry.enabled()))
+	)
+	if inspecting and scout.visible:
+		scout.hide()
 
 
 func _on_use_picked(kind: String, _floor_index: int, cells: Array[int]) -> void:
@@ -519,6 +531,13 @@ func _on_cell_tapped(cell: int) -> void:
 		else:
 			hud.toast("Pick a free lane tile for the rug.")
 	elif not hud.picked.is_empty():
+		if not board.can_place(cell):
+			var floor_state := board.current_floor()
+			if floor_state != null and floor_state.goal == cell:
+				hud.toast("Keep the Nap Spot clear. Pick a lit tile beside it.")
+			else:
+				hud.toast("Pick a lit tile for %s." % Hud._name(hud.picked))
+			return
 		if board.tapped_by_touch and not board.touch_repeat:
 			# The first touch on a tile previews the placement; a second places it.
 			hud.toast("Tap the same tile again to place it here.")
@@ -630,6 +649,8 @@ func _notification(what: int) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if is_instance_valid(hud.inspector.inspection):
+		return
 	if hud.crew.visible:
 		if event.is_action_pressed("ui_cancel"):
 			hud.crew.hide()

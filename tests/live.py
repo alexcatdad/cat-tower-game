@@ -222,7 +222,7 @@ def verify_checkpoint_resume(directory):
 
     pads, _lanes = v1_cells()
     first = {"op": "place", "kind": "cannon", "cell": pads[0]}
-    second = {"op": "place", "kind": "cannon", "cell": pads[1]}
+    second = {"op": "reserve", "index": 3}
     replies = run(
         env, ["play", "42"], [{"op": "inspect"}, first, {"op": "inspect"}, {"op": "quit"}]
     )
@@ -249,7 +249,7 @@ def verify_checkpoint_resume(directory):
             session = LiveSession(process)
             restored = session.command("inspect")["result"]
             assert restored == saved, "Explicit save and load must remain available in Conclave"
-            session.command("upgrade", id=2)
+            session.command("claim", index=0)
             latest = session.command("inspect")["result"]
             assert latest != saved
         finally:
@@ -318,9 +318,8 @@ def verify_settlement_boundary(directory):
         ["play", "42"],
         [
             {"op": "place", "kind": "cannon", "cell": v1_cells()[0][0]},
-            {"op": "place", "kind": "cannon", "cell": v1_cells()[0][1]},
-            {"op": "place", "kind": "toy", "cell": -3},
-            {"op": "place", "kind": "ranger", "cell": -4},
+            {"op": "buy", "index": 1},
+            {"op": "place", "kind": "mine", "cell": 39},
             {"op": "start_wave"},
             {"op": "inspect"},
         ],
@@ -334,7 +333,7 @@ def verify_settlement_boundary(directory):
     )[-1]["result"]
     assert uninterrupted["phase"] == "CONCLAVE" and uninterrupted["wave"] == 2
     assert uninterrupted["fish"] > prepared["fish"]
-    assert uninterrupted["inventory"].get("mine", 0) > prepared["inventory"].get("mine", 0)
+    assert uninterrupted["consumables"]["power"] > prepared["consumables"]["power"]
     assert uninterrupted["shop_wave"] != prepared["shop_wave"]
     assert len(uninterrupted["history"]) == len(prepared["history"]) + 1
     duration = uninterrupted["tick"] - prepared["tick"]

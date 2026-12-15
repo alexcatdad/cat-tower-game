@@ -486,9 +486,12 @@ func shop_boundaries() -> void:
 				game.apply({"op": "reserve", "index": index}).is_empty(),
 				"The last wave of a floor must allow reservations"
 			)
+			var reroll_error := game.apply(reroll)
+			check(
+				reroll_error.is_empty(),
+				"The last wave of a floor must allow rerolls (%s)" % reroll_error
+			)
 		var next := Strategy.next(game.inspect())
-		if next.get("op") == "start_wave" and game.s.wave == 5:
-			check(game.apply(reroll).is_empty(), "The last wave of a floor must allow rerolls")
 		if not game.apply(next).is_empty():
 			check(false, "Shop boundary setup rejected a strategy command")
 			return
@@ -737,6 +740,7 @@ func v1_bosses() -> void:
 		"Defeating milestone Chonkinator must open floor three"
 	)
 	game.apply({"op": "choose_floor", "index": 0})
+	game.s.inventory["academy"] = 1
 	check(
 		(
 			game

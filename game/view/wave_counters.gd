@@ -22,6 +22,7 @@ var _comfort_bar := ProgressBar.new()
 var _comfort_label := Label.new()
 ## The plate that shows the coming wave's budget between waves and the enemies left during one.
 var _foes_plate: PanelContainer
+var _fish_plate: PanelContainer
 var _last_fish := -1
 var _budget_icon := TextureRect.new()
 var _budget_label := Label.new()
@@ -64,14 +65,7 @@ func _init() -> void:
 	comfort.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	comfort.add_child(_comfort_bar)
 	comfort.add_child(_comfort_label)
-	_counter_plate(
-		[_fish_icon, _fish_count],
-		(
-			"Fish: what buying, upgrading and rerolling the shop cost. Each wave pays 3 fish,"
-			+ " 1 more per kill and 2 more when no enemy reached the Nap Spot."
-			+ " Demolishing an item gives back half the fish it cost."
-		)
-	)
+	_fish_plate = _counter_plate([_fish_icon, _fish_count], "")
 	_counter_plate(
 		[_scrap_icon, _scrap_count],
 		(
@@ -134,6 +128,13 @@ func _plate_hold(event: InputEvent, plate: Control) -> void:
 func refresh(session: Session) -> void:
 	var s := session.view()
 	var scrap: int = s.stock.get("scrap", 0)
+	if _last_fish < 0:
+		var reward_key := "v1_preview.reward" if s.ruleset.descending else "r13_preview.reward"
+		_fish_plate.accessibility_description = (
+			"Spend fish to buy items, upgrade defenses or reroll the shop. "
+			+ Presentation.text(reward_key, Presentation.DEFAULT_LOCALE)
+		)
+		_fish_plate.tooltip_text = "" if portrait else _fish_plate.accessibility_description
 	if _last_fish >= 0 and s.fish != _last_fish:
 		_fish_icon.flash("gained" if s.fish > _last_fish else "spent")
 	if _last_scrap >= 0 and scrap != _last_scrap:

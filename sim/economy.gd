@@ -29,8 +29,9 @@ static func init(s: RunState) -> void:
 	s.inventory.assign(kit_inventory)
 	# Drawn by id (rendezvous hashing), so reordering the kit's list changes nothing.
 	var random_extra: Array = kit.random_extra
-	var extra := Random.pick(Random.derive(s.seed, Random.STARTING_KIT), random_extra)
-	s.inventory[extra] = s.inventory.get(extra, 0) + 1
+	if not random_extra.is_empty():
+		var extra := Random.pick(Random.derive(s.seed, Random.STARTING_KIT), random_extra)
+		s.inventory[extra] = s.inventory.get(extra, 0) + 1
 	var bonus: Dictionary = kit.get("extra_inventory", {})
 	for kind: String in bonus:
 		s.inventory[kind] = bonus[kind]
@@ -149,6 +150,14 @@ static func _draw_shop(s: RunState) -> Array[String]:
 		func(kind: String) -> bool: return Data.has_tag(kind, "first_offer")
 	)
 	var first := Random.pick(Random.derive(s.seed, Random.SHOP, [s.wave, s.rerolls, 0]), first_pool)
+	if s.ruleset.descending and s.prestige_generation == 0 and s.rerolls == 0:
+		match s.wave:
+			1:
+				return [first, "mine", "wrapper", Data.LURE]
+			2:
+				return [first, "cardboard", "academy", "wall"]
+			3:
+				return [first, "toy", "academy", "ranger"]
 	pool.erase(first)
 	var choices: Array[String] = [first]
 	choices.append_array(
@@ -1478,7 +1487,11 @@ static func settle(s: RunState) -> void:
 		return
 	s.settled_wave = s.wave
 	var no_arrival_bonus := 2 if s.combat.leaks == 0 else 0
-	var earned := 3 + s.combat.kills + no_arrival_bonus
+	var kill_fish := s.combat.kills
+	if s.ruleset.descending:
+		@warning_ignore("integer_division")
+		kill_fish = kill_fish / 3
+	var earned := 3 + kill_fish + no_arrival_bonus
 	# A floor trait (drafty) pays more for each repelled mob.
 	var battlefield: FloorState = s.floors.back()
 	earned += s.combat.kills * FloorTrait.amount(battlefield.trait_id, "kill_fish")

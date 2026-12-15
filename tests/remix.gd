@@ -50,8 +50,8 @@ static func generation_zero_is_unchanged() -> void:
 	var stations: Array[String] = []
 	for element in game.s.floors[0].elements:
 		stations.append(element.kind)
-	check(stations == ["kitchen", "cardboard"], "generation 0 keeps the standard starting stations")
-	check(game.s.inventory.get("cannon", 0) == 2, "generation 0 keeps its starting cannons")
+	check(stations == ["kitchen"], "generation 0 keeps the standard starting stations")
+	check(game.s.inventory == {"cannon": 1}, "the first tower starts with one cannon")
 	check(not game.inspect().has("prestige_remix"), "generation 0 inspection has no remix facts")
 	check(
 		(
@@ -80,7 +80,7 @@ static func facts_are_deterministic_and_differ() -> void:
 	check(first.featured != second.featured, "the featured enemy differs between generations")
 	check(first.weapons != second.weapons, "starting weapons differ between generations")
 	var drawn: Array = first.stations
-	check(drawn.size() == 2 and drawn[0] != drawn[1], "two distinct starting stations are drawn")
+	check(drawn.size() == 1, "one starting station is drawn")
 	check(first.difficulty_percent == 10 and second.boss_percent == 20, "percents grow by 10")
 
 
@@ -115,7 +115,7 @@ static func kit_and_shop() -> void:
 			holds_weapons = holds_weapons and game.s.inventory.get(kind, 0) >= weapons[kind]
 		check(holds_weapons, "generation %d stocks its drawn weapon" % generation)
 		check(
-			game.s.kittens.size() == 4 and game.s.fish == 22 and game.s.wave == 1,
+			game.s.kittens.size() == 2 and game.s.fish == 7 and game.s.wave == 1,
 			"generation %d starts with no power carried over" % generation
 		)
 		var sold := {}
@@ -171,8 +171,8 @@ static func difficulty_scaling() -> void:
 	# Wave 4's regular budget is 19 + 3 * 4 = 31 before the prestige percent, then V1's 135 percent
 	# (31 * 135 / 100 = 41, and the same for each prestige step: 34 -> 45, 37 -> 49, ...).
 	var expected := {0: 41, 1: 45, 2: 49, 3: 54, 4: 58, 5: 62, 6: 62, 9: 62}
-	var boss := {0: 1450, 1: 1595, 2: 1740, 5: 2175, 8: 2175}
-	var vacuum := {0: 1650, 1: 1815, 5: 2475, 7: 2475}
+	var boss := {0: 1620, 1: 1782, 2: 1944, 5: 2430, 8: 2430}
+	var vacuum := {0: 2200, 1: 2420, 5: 3300, 7: 3300}
 	for generation: int in expected:
 		var game := _tower(SEED, generation)
 		game.s.wave = 4

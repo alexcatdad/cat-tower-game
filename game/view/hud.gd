@@ -23,7 +23,6 @@ const Sheets = preload("res://game/view/sheets.gd")
 const PANEL_WIDTH := 246.0
 ## Fit a complete play area even in a small Retina window. Godot scales the canvas to pixels.
 const DESKTOP_SIZE := Vector2i(1280, 800)
-## Dark plum text on the cream felt plates.
 const INK := Plush.INK
 ## Keep enough height between the counters and shop for the board on shorter portrait windows.
 const PORTRAIT_SIZE := Vector2i(430, 940)
@@ -95,7 +94,6 @@ const PLAYER_ERRORS := {
 	"not_a_lane": "%s goes on a lane, where enemies walk, not on a pad.",
 }
 
-## Plain names for the phases, shown in the status line.
 const PHASE_NAMES := {
 	"CONCLAVE": "Build phase",
 	"COMBAT": "Wave under way",
@@ -110,7 +108,6 @@ var picked := ""
 var using: Dictionary = {}
 var selected: ElementState = null
 var shown_floor := -1
-## One set of legal actions shared by all controls in this refresh.
 var _actions: Array = []
 var crew := preload("res://game/view/crew_picker.gd").new()
 var _status := Label.new()
@@ -123,9 +120,7 @@ var _icons: Dictionary[String, Texture2D] = {}
 var _toast := Label.new()
 ## Seconds the refusal text has been showing; it fades out after TOAST_SECONDS.
 var _toast_age := 0.0
-var _card := Label.new()
-var _hold := 0
-var _held := false
+var inspector := preload("res://game/view/item_inspector.gd").new()
 var _panel := VBoxContainer.new()
 var _scroll := ScrollContainer.new()
 var _shelf: ScrollContainer
@@ -138,7 +133,6 @@ var _popup := PanelContainer.new()
 var _dock := VBoxContainer.new()
 ## The hotbar along the bottom: storage (or, in a wave, the items to use), start wave and speeds.
 var _hotbar := PanelContainer.new()
-## The views, top right on a desktop (in the hotbar on a phone).
 var _views := HBoxContainer.new()
 var _views_plate := PanelContainer.new()
 ## The pop-up the build phase shows: "shop", "pack" (pack up), "challenges", or "" for none. Its
@@ -149,17 +143,15 @@ const PACK_PAGE := 12
 var _pack_page := 0
 ## A hotbar tile's side, and the hotbar's height with a row of named tiles (desktop, phone).
 const TILE := 72.0
-const TILE_PHONE := 52.0
+const TILE_PHONE := 64.0
 ## Pop-up tiles are larger than hotbar tiles, as in the mockup (desktop, phone).
-const POP_TILE := Vector2(1.27, 1.5)
+const POP_TILE := Vector2(1.27, 1.18)
 var _pop := 1.0
-## The gap between hotbar tiles.
 const TRAY_GAP := 4.0
 const HOTBAR_HEIGHT := 132.0
-const HOTBAR_HEIGHT_PHONE := 226.0
+const HOTBAR_HEIGHT_PHONE := 244.0
 const VIEWS_WIDTH := 84.0
 ## A desktop hotbar's least width, so it keeps its shape with few or no tiles.
-## A desktop view tile's least size.
 const VIEW_TILE := Vector2(VIEWS_WIDTH, 72.0)
 ## The column keeps its bottom rows (start wave, speeds) in view until the player scrolls up.
 var _at_bottom := false
@@ -173,7 +165,6 @@ var _clocks: Dictionary[String, Label] = {}
 var portrait := false
 var _wide_phone := false
 var _laid_out := false
-## The logical size the desktop window was last laid out at.
 var _desktop_size := Vector2i.ZERO
 ## The unsafe margins of the screen in logical units (notch, rounded corners, home bar): x top,
 ## y bottom, z left, w right. Zero on a desktop. Backgrounds run full-bleed, controls stay inside.
@@ -209,7 +200,7 @@ func _init() -> void:
 	add_child(notes)
 	# The counters are felt plates, each a picture and its number; they stack down the top left
 	# on a desktop and wrap across the top of a phone.
-	_counters.held.connect(_hold_input)
+	_counters.held.connect(inspector.hold_input)
 	add_child(_counters)
 	# The wave and phase head the screen, with a dot for every wave of the campaign below them.
 	var stack := VBoxContainer.new()
@@ -222,7 +213,7 @@ func _init() -> void:
 		"Wave: how far the campaign has come, out of its last wave; a dot for each wave.\n"
 		+ "Phase: the build phase between waves, or the wave under way."
 	)
-	_title.gui_input.connect(_hold_input.bind(_title.accessibility_description))
+	_title.gui_input.connect(inspector.hold_input.bind(_title.accessibility_description))
 	add_child(_title)
 	_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_status.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -248,15 +239,7 @@ func _init() -> void:
 	_toast.offset_top = 124.0
 	_toast.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_toast)
-	_card.add_theme_font_size_override("font_size", 18)
-	_card.custom_minimum_size = Vector2(300, 0)
-	_card.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_card.add_theme_stylebox_override("normal", Plush.plate(0.96, 12.0))
-	_card.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	_card.visible = false
-	_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_card)
-	_card.z_index = 10
+	add_child(inspector)
 	var scroll := _scroll
 	var bar := scroll.get_v_scroll_bar()
 	Plush.stitch_track(bar)
@@ -285,7 +268,6 @@ func _init() -> void:
 	_hotbar.visible = false
 	_hotbar.add_child(_dock)
 	add_child(_hotbar)
-	# The pop-up's buttons sit together on one plate, sized to them.
 	var column := VBoxContainer.new()
 	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	column.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -321,14 +303,12 @@ func insets() -> Vector2:
 	return Vector2(safe.w, HOTBAR_HEIGHT + 12.0 + safe.y)
 
 
-## The height of the status bar at the top.
 func top_height() -> float:
 	if _wide_phone:
 		return 128.0 + safe.x
 	return (PHONE_TOP if portrait else 74.0) + safe.x
 
 
-## What covers the bottom left of the window: the phone panel.
 func bottom_cover() -> float:
 	return insets().y if portrait else 0.0
 
@@ -358,6 +338,7 @@ func fit_window() -> void:
 		return
 	_laid_out = true
 	portrait = tall
+	_toast.visible = not portrait
 	_desktop_size = desktop_size
 	# Content scales by canvas items and expands to the window's shape, so nothing is cropped.
 	# A phone is scaled so a unit is a point; a desktop window is laid out at DESKTOP_SIZE.
@@ -365,10 +346,12 @@ func fit_window() -> void:
 	window.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_EXPAND
 	window.content_scale_size = PORTRAIT_SIZE if portrait else DESKTOP_SIZE
 	var size := get_viewport().get_visible_rect().size
-	_card.position = (
-		Vector2((size.x - 300) / 2, 170)
-		if portrait
-		else Vector2(size.x - 330 - VIEWS_WIDTH - 12, 70)
+	inspector.fit(
+		(
+			Vector2((size.x - 300) / 2, 170)
+			if portrait
+			else Vector2(size.x - 330 - VIEWS_WIDTH - 12, 70)
+		)
 	)
 	_wide_phone = portrait and size.x - safe.z - safe.w >= 630.0
 	_title.tooltip_text = "" if portrait else _title.accessibility_description
@@ -492,10 +475,10 @@ func _safe_area(window: Window) -> Vector4:
 
 func bind(p_session: Session) -> void:
 	session = p_session
+	inspector.session = session
 	_rebuild()
 
 
-## Shows a short message in the toast line.
 func toast(text: String) -> void:
 	_toast.text = text
 	_toast_age = 0.0
@@ -528,21 +511,29 @@ func _outline(label: Label) -> void:
 	label.add_theme_constant_override("outline_size", 6)
 
 
-## In portrait combat the space above the board is clear. On desktop keep
-## the visitor in the corner beside the dock, or above the open shop.
 func _notes_area() -> Rect2:
-	if view != "wave" or not _toast.text.is_empty():
+	if view != "wave" or (not portrait and not _toast.text.is_empty()):
 		return Rect2()
 	var area := get_viewport().get_visible_rect().size
 	var x := 16.0 + safe.z
 	if session.phase() == "FLOOR_CHOICE":
 		var width := minf(516, area.x - 32 - safe.z - safe.w)
-		return Rect2((area.x - width) * 0.5, (169 if portrait else 88) + safe.x, width, 64)
+		return Rect2(
+			(area.x - width) * 0.5,
+			_title.get_rect().end.y + 6 if portrait else 88 + safe.x,
+			width,
+			64
+		)
 	if session.phase() in ["COMBAT", "PAUSED"]:
 		if portrait:
 			var width := minf(358, area.x - 32 - safe.z - safe.w)
 			if area.y - safe.x - safe.y - area.x * 0.55 > (510 if _wide_phone else 565):
-				return Rect2((area.x - width) * 0.5, top_height() + 6, width, 76)
+				return Rect2(
+					(area.x - width) * 0.5,
+					maxf(top_height(), _title.get_rect().end.y) + 6,
+					width,
+					76
+				)
 		elif _hotbar.position.x > x + 262:
 			return Rect2(x, area.y - 110 - safe.y, 252, 86)
 	if not portrait and session.phase() == "CONCLAVE" and _popup.visible and selected == null:
@@ -559,7 +550,6 @@ func _process(delta: float) -> void:
 	_toast_age += delta
 	if _toast_age > TOAST_SECONDS and not _toast.text.is_empty():
 		_toast.text = ""
-	notes.refresh(session, _notes_area())
 	var s := session.view()
 	_counters.refresh(session)
 	_refresh_clocks(s)
@@ -586,11 +576,13 @@ func _process(delta: float) -> void:
 		if Board.weapon_range(selected.kind if moving else picked, 0) > 0:
 			status = "Gold rings cover the bed"
 			if not session.run.preview.has("boss"):
-				status = "Path steps in reach  ·  Gold guards the bed"
+				status = "Numbers count path tiles in range · Gold guards the bed"
 				if (selected.kind if moving else picked) in ["sling", "ballista"]:
 					status = "Catch flyers! Gold rings guard the bed"
 		elif using.get("kind") == EconomyData.PLATFORM:
 			status = "Platform · Gold paws are near the bed"
+		elif picked == "mine":
+			status = "Mine · Tap a lit path tile. Blasts nearby ground enemies."
 		elif picked == EconomyData.RUG:
 			status = "Arrow Rug · Pick a tile, then aim"
 		elif not picked.is_empty():
@@ -599,6 +591,12 @@ func _process(delta: float) -> void:
 			status = _boss_hint
 		elif s.wave == 1:
 			status = _opening_hint(s)
+		elif s.wave == 2:
+			status = "Cardboard makes scrap for upgrades · Academy recruits kittens"
+		elif s.wave == 3:
+			status = "Toy Workshop makes mines · Tap a building to see its job"
+		elif s.wave == 5:
+			status = "Moths fly over traps · Bring a Sling or use Salmon Nigiri"
 		elif portrait and not s.history.is_empty() and not notes.details.is_empty():
 			var last := s.history[-1]
 			status = "Wave %d  ·  %d got through last time  ·  Scout" % [s.wave, last.leaks]
@@ -641,9 +639,26 @@ func _process(delta: float) -> void:
 				else "Wave 1 clear! Spend fish in the shop or tap a defender to upgrade."
 			)
 		)
+	if selected != null and session.phase() == "CONCLAVE":
+		status = ItemCard.selected_note(selected, s)
+		if status.is_empty():
+			status = _name(selected.kind) + " · Level %d" % selected.level
+	elif view == "floor" and not picked.is_empty() and EconomyData.is_station(picked):
+		status = "%s · Tap a free stitched lot" % _name(picked)
+	elif session.phase() == "COMBAT" and s.combat.boss == null:
+		if s.consumables.get("salmon_nigiri", 0) > 0 and s.buff_until("salmon_nigiri") <= s.tick:
+			for enemy in s.combat.enemies:
+				if enemy.kind in ["moth", "beetle"]:
+					status = "Salmon Nigiri lets all weapons hit flyers and burrowers"
+					break
+		elif s.wave == 2 and s.consumables.get("power", 0) > 0 and s.buff_until("power") <= s.tick:
+			status = "Tap Power to inspect a damage boost · Reading pauses the wave"
+	if portrait and not _toast.text.is_empty():
+		status = _toast.text
 	if status != _status.text:
 		_status.text = status
 		_track.queue_redraw()
+	notes.refresh(session, _notes_area())
 	if _action_key(s) != _shown_key:
 		_rebuild()
 
@@ -702,8 +717,8 @@ func _button(
 		tip = Presentation.text("clarity_help.command." + icon_op, Presentation.DEFAULT_LOCALE)
 	button.accessibility_description = tip
 	button.tooltip_text = "" if portrait else tip
-	button.gui_input.connect(_hold_input.bind(tip))
-	action = _unless_held.bind(action)
+	button.gui_input.connect(inspector.hold_input.bind(tip))
+	action = inspector.unless_held.bind(action)
 	var icon := _command_icon(icon_op)
 	if icon != null:
 		button.icon = icon
@@ -741,9 +756,9 @@ func _floor() -> int:
 
 
 func _rebuild() -> void:
+	inspector.clear()
 	if crew.visible and (selected != crew._post or session.phase() != "CONCLAVE"):
 		crew.hide()
-	_card.visible = false
 	var s := session.view()
 	if tab == "guide" and (s.wave != 1 or view != "wave" or session.phase() != "CONCLAVE"):
 		tab = "shop"
@@ -851,12 +866,12 @@ func _rebuild() -> void:
 		if op == "step_ticks" or BOARD_OPS.has(op) or (op == "use" and s.phase == "COMBAT"):
 			continue
 		var use_kind: String = action.get("kind", "")
-		# Nothing held, nothing to use.
 		var held_count: int = s.consumables.get(use_kind, 0)
 		if op == "use" and held_count <= 0:
 			continue
 		if op == "use":
-			var pick := _pick_use.bind(action) if action.has("cells") else _send.bind(action)
+			var use := _pick_use.bind(action) if action.has("cells") else _send.bind(action)
+			var pick := inspector.item.bind(_name(use_kind), use_kind, "Use", use)
 			_tile(
 				tray,
 				_name(use_kind),
@@ -903,8 +918,10 @@ func _rebuild() -> void:
 		_button(holder, "%s view" % name_of_view, show_view, false, "", views[name_of_view])
 		var tab: Button = holder.get_child(holder.get_child_count() - 1)
 		tab.set_meta("label", tab.text)
-		tab.icon = _view_icon(name_of_view)
-		tab.text = name_of_view.capitalize() if not portrait or _wide_phone or map_only else ""
+		tab.icon = (
+			null if portrait and not _wide_phone and not map_only else _view_icon(name_of_view)
+		)
+		tab.text = name_of_view.capitalize()
 		tab.accessibility_name = name_of_view.capitalize()
 		tab.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		tab.vertical_icon_alignment = (
@@ -922,7 +939,7 @@ func _rebuild() -> void:
 			tab.add_theme_stylebox_override(state, Plush.fabric())
 		for colour: String in ["font_color", "font_hover_color", "font_pressed_color"]:
 			tab.add_theme_color_override(colour, INK)
-		if portrait and not tab.text.is_empty():
+		if portrait and tab.icon != null:
 			Plush.centre_group(tab, 40.0)
 		if view == name_of_view:
 			_light(tab)
@@ -935,7 +952,6 @@ func _rebuild() -> void:
 		if not portrait:
 			line.free()
 		return
-	# Portrait keeps the speed keys compact so the view buttons get the extra width.
 	var speeds := line
 	if not portrait:
 		controls.add_child(speeds)
@@ -972,7 +988,6 @@ func _rebuild() -> void:
 	_scroll.set_deferred("scroll_vertical", kept_scroll)
 
 
-## A thin stitched line between groups in the hotbar.
 func _separator() -> Control:
 	var line := VSeparator.new()
 	var stitch := StyleBoxLine.new()
@@ -1007,7 +1022,6 @@ func open_tab(name: String) -> void:
 	_rebuild()
 
 
-## A hotbar tile that opens its pop-up: lit while open, with a count of what it holds.
 func _tab_tile(
 	tray: Control, name: String, text: String, op: String, count: int, tip: String
 ) -> void:
@@ -1100,7 +1114,7 @@ func _tile(
 	var font := Plush.bold()
 	caption.add_theme_font_override("font", font)
 	caption.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	var points := 11 if portrait and _pop == 1.0 else 14
+	var points := 14 if portrait and _pop == 1.0 else 15
 	if portrait and _pop > 1.0 and get_viewport().get_visible_rect().size.x >= 500:
 		points = 17
 		caption.custom_minimum_size.x = 100
@@ -1111,7 +1125,7 @@ func _tile(
 		and not name.contains(" ")
 		and font.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, points).x > width
 	):
-		points = 10
+		points = 12
 	caption.add_theme_font_size_override("font_size", points)
 	var high := font.get_multiline_string_size(name, caption.horizontal_alignment, width, points, 2)
 	caption.custom_minimum_size.y = high.y
@@ -1149,27 +1163,32 @@ func _battle_items(tray: Control, s: RunState) -> void:
 		var choice: Dictionary = offered.get(kind, {})
 		var disabled := choice.is_empty()
 		var count: int = s.consumables.get(kind, 0)
+		var phone_power := portrait and kind == "power"
 		var button := _tile(
 			tray,
 			_name(kind),
 			Sheets.still(kind, 64),
-			_send.bind(choice),
-			disabled,
-			"×%d" % count,
+			inspector.item.bind(
+				_name(kind), kind, "Use", Callable() if disabled else _send.bind(choice)
+			),
+			false,
+			("%d left" if phone_power else "×%d") % count,
 			_item_description(kind),
 			false,
 			_name(kind) if disabled else _label(choice)
 		)
 		var clock := Label.new()
 		clock.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		clock.add_theme_font_override("font", Plush.display())
-		clock.add_theme_font_size_override("font_size", 12 if portrait else 14)
+		clock.add_theme_font_override("font", Plush.bold() if phone_power else Plush.display())
+		clock.add_theme_font_size_override(
+			"font_size", 18 if phone_power else 15 if portrait else 14
+		)
 		clock.add_theme_color_override("font_color", Plush.HONEY)
 		clock.add_theme_stylebox_override("normal", Plush.plate(0.98, 1))
 		clock.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		clock.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 		clock.grow_vertical = Control.GROW_DIRECTION_BEGIN
-		clock.offset_top = -20
+		clock.offset_top = -24 if phone_power else -20
 		button.add_child(clock)
 		_clocks[kind] = clock
 	_refresh_clocks(s)
@@ -1347,7 +1366,7 @@ func _heading(title: String) -> HFlowContainer:
 ## tiles after it never move under the pointer.
 func _shop_tiles(s: RunState, fish: int) -> void:
 	var sold := s.shop.count("") == s.shop.size() and s.reserved.is_empty()
-	var title_text := "Shop · Hold for info" if portrait or is_mobile() else "Shop"
+	var title_text := "Shop · Tap for info" if portrait else "Shop"
 	var row := _heading("Sold out" if sold else title_text)
 	_reroll_chip(row.get_child(0) as Control)
 	if sold:
@@ -1366,19 +1385,16 @@ func _shop_tiles(s: RunState, fish: int) -> void:
 			)
 			continue
 		var price := s.ruleset.price(kind)
-		var buy := _buy.bind(index, kind)
+		var buy := inspector.item.bind(
+			_name(kind),
+			kind,
+			"Buy · %d fish" % price,
+			_buy.bind(index, kind) if price <= fish else Callable()
+		)
 		var label := "Buy %s" % _name(kind)
 		var description := _item_description(kind)
 		var offer := _tile(
-			row,
-			_name(kind),
-			Sheets.still(kind, 128),
-			buy,
-			price > fish,
-			"",
-			description,
-			false,
-			label
+			row, _name(kind), Sheets.still(kind, 128), buy, false, "", description, false, label
 		)
 		offer.add_child(Plush.chip(str(price), coin, 17 if portrait else 14))
 		_paw(offer, s, index)
@@ -1391,7 +1407,17 @@ func _shop_tiles(s: RunState, fish: int) -> void:
 		var blocked: bool = price > fish or not _offered("claim", index)
 		var label := "Claim %s" % _name(kind)
 		var held := _tile(
-			row, _name(kind), Sheets.still(kind, 128), claim, blocked, "", tip, true, label
+			row,
+			_name(kind),
+			Sheets.still(kind, 128),
+			inspector.item.bind(
+				_name(kind), kind, "Claim · %d fish" % price, Callable() if blocked else claim
+			),
+			false,
+			"",
+			tip,
+			true,
+			label
 		)
 		held.add_child(Plush.chip(str(price), coin, 17 if portrait else 14))
 
@@ -1535,17 +1561,16 @@ func _challenges() -> Array[Dictionary]:
 	return found
 
 
-## Challenges as tiles: each boss with the fish it pays on a chip.
 func _challenge_tiles(dares: Array[Dictionary]) -> void:
-	var row := _heading("Challenges")
+	var row := _heading("Challenges · Optional bosses" if portrait else "Optional bosses")
 	var coin := Sheets.still("fish", 32)
 	for action in dares:
 		var boss: String = action.get("boss", "great_dustball")
 		var actor: Dictionary = Actors.ACTORS.get(boss, {})
 		var picture := Sheets.still(str(actor.get("enemy", boss)), 128)
 		var name := _tip("boss.%s.name" % boss).trim_prefix("The ")
-		var tip := _tip("boss.%s.ready" % boss) + "\n" + str(TIPS.get(action.op, ""))
-		var dare := _send.bind(action)
+		var tip := ItemCard.challenge(boss)
+		var dare := inspector.present.bind(name, tip, picture, "Add to wave", _send.bind(action))
 		var shown := picture if picture != null else _command_icon("challenge")
 		var tile := _tile(row, name, shown, dare, false, "", tip, false, _label(action))
 		tile.add_child(Plush.chip(str(actor.get("reward_fish", 0)), coin))
@@ -1602,7 +1627,6 @@ func _crew_choices(element: ElementState) -> Array:
 	return []
 
 
-## Player copy from the locale file, with its fields filled.
 static func _tip(key: String, fields: Dictionary = {}) -> String:
 	return Presentation.text(key, Presentation.DEFAULT_LOCALE, fields)
 
@@ -1706,6 +1730,11 @@ var _finger_shelf := false
 
 
 func _input(event: InputEvent) -> void:
+	if is_instance_valid(inspector.inspection):
+		if event.is_action_pressed("ui_cancel"):
+			inspector.close()
+			get_viewport().set_input_as_handled()
+		return
 	if crew.visible:
 		return
 	var touch := event as InputEventScreenTouch
@@ -1738,9 +1767,7 @@ func _input(event: InputEvent) -> void:
 			_finger_scrolling = true
 			_cancel_press(_shelf if _finger_shelf else _scroll)
 			# A moving finger is not a press-and-hold, so no item card opens under it.
-			_hold += 1
-			_held = false
-			_card.visible = false
+			inspector.clear()
 		if _finger_scrolling:
 			_finger_rest -= drag.relative.x if _finger_shelf else drag.relative.y
 			var whole := int(_finger_rest)
@@ -1768,39 +1795,6 @@ func _cancel_press(node: Node) -> void:
 			button.disabled = true
 			button.disabled = false
 		_cancel_press(child)
-
-
-func _unless_held(action: Callable) -> void:
-	if _held:
-		_held = false
-		return
-	action.call()
-
-
-func _hold_input(event: InputEvent, description: String) -> void:
-	var mouse := event as InputEventMouseButton
-	if mouse != null:
-		if mouse.button_index != MOUSE_BUTTON_LEFT:
-			return
-	elif not event is InputEventScreenTouch:
-		return
-	_hold += 1
-	if not event.is_pressed():
-		return
-	_held = false
-	if description.is_empty():
-		return
-	var mine := _hold
-	await get_tree().create_timer(0.45).timeout
-	if mine == _hold:
-		_held = true
-		_card.text = description
-		_card.visible = true
-		# It clears itself, so a hint never sits over the counters.
-		var shown_at := mine
-		await get_tree().create_timer(3.5).timeout
-		if shown_at == _hold or _card.text == description:
-			_card.visible = false
 
 
 ## An upgrade quote's price: the sim gives each resource as required, available and missing.
@@ -1892,7 +1886,6 @@ func _pick_move(action: Dictionary, id: int) -> void:
 	use_picked.emit("relocate", floor_index, _cells_of(action))
 
 
-## Expands an action's [first, last] cell ranges.
 func _cells_of(action: Dictionary) -> Array[int]:
 	var cells: Array[int] = []
 	var ranges: Array = action.cells
@@ -1904,7 +1897,6 @@ func _cells_of(action: Dictionary) -> Array[int]:
 	return cells
 
 
-## The name shown for an item: a station's full name, else its label.
 static func _name(kind: String) -> String:
 	if STATION_NAMES.has(kind):
 		return STATION_NAMES[kind]
@@ -1919,7 +1911,11 @@ func _buy(index: int, kind: String) -> void:
 	var before: int = session.view().inventory.get(kind, 0)
 	_send({"op": "buy", "index": index})
 	var after: int = session.view().inventory.get(kind, 0)
-	if portrait and after > before and EconomyData.is_station(kind) == false:
+	if after > before and EconomyData.is_station(kind):
+		view_requested.emit("floor")
+		if picked != kind:
+			_pick(kind)
+	elif portrait and after > before:
 		picked = kind
 		item_picked.emit(picked)
 		toast("%s picked: it goes on the board." % _name(kind).capitalize())
@@ -1964,7 +1960,6 @@ func _send(command: Dictionary) -> void:
 	var reply := session.submit(command)
 	var error: String = reply.error
 	var details: Dictionary = reply.details
-	# The player reads a sentence, never the command's error code.
 	_toast.text = Presentation.error(error, "en", details) if not error.is_empty() else ""
 	if PLAYER_ERRORS.has(error) and command.has("kind"):
 		var item: String = _name(str(command.kind)).capitalize()
@@ -1994,6 +1989,5 @@ func _send(command: Dictionary) -> void:
 	command_sent.emit()
 
 
-## Sends a command from outside the HUD (a board tap) and shows its error.
 func send(command: Dictionary) -> void:
 	_send(command)

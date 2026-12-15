@@ -163,11 +163,11 @@ static func injury_leaves_weapon_idle() -> void:
 	# A spare kitten steps in: nothing is left idle.
 	s.kittens[1].injured_until = 0
 	cannon.kitten = 1
-	s.kittens[2].injured_until = 0
+	s.kittens[0].injured_until = 0
 	s.events.clear()
 	Economy.injure(s, 1, cannon.id)
 	check(
-		cannon.kitten == 2 and Events.of(s.events, "weapon_unmanned").is_empty(),
+		cannon.kitten == 0 and Events.of(s.events, "weapon_unmanned").is_empty(),
 		"a weapon a spare kitten takes over is not reported idle"
 	)
 

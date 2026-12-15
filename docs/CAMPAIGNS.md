@@ -1,0 +1,9 @@
+# Cat Tower campaign
+
+The first campaign starts at the top. Clear five waves on each of five floors. After a floor is clear, defenders go back into storage with their upgrades for free. Production stations stay on their floors.
+
+The starting defaults are two kittens, one Cannon, a Kitchen and seven fish. The first three shops offer a starter weapon alongside traps, then stations. Rerolls draw from the full catalog. Human prestige remixes the opening.
+
+The first wave on a newly reclaimed level uses 68% of its regular budget by default. Chonkinator appears on wave 10 and the Vacuum on wave 25.
+
+Each completed wave pays 3 fish, plus 1 per complete group of 3 repelled enemies and 2 if none reached the Nap Spot. A drafty floor adds 1 fish for each kill. The other rulesets award 1 fish per kill before the drafty floor bonus.

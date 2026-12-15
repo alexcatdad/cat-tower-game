@@ -122,6 +122,8 @@ static func unknown_ops_in_every_phase() -> void:
 
 static func refill_after_kitten_taken() -> void:
 	var game := Scenario.at_wave(6, Run.V1_RULES)
+	Run.Economy._recruit(game.s)
+	Run.Economy._recruit(game.s)
 	var s := game.s
 	s.floors[0].elements.assign([ElementState.new(1, "cannon", 0)])
 	s.floors[1].elements.assign(

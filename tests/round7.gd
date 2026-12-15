@@ -290,7 +290,7 @@ static func crew_release() -> void:
 		func(element: ElementState) -> bool: return element.id >= first_id
 	)
 	check(posted.size() == 2 and posted[0].kitten >= 0, "the old floor's weapons are crewed")
-	check(game.apply({"op": "assign", "floor": 0, "id": first_id + 1, "kitten": 3}) == "", "assign")
+	check(game.apply({"op": "assign", "floor": 0, "id": first_id + 1, "kitten": 1}) == "", "assign")
 	game.s.phase = "FLOOR_CHOICE"
 	game.s.choices.append(Board.generate(7, 2))
 	game = Scenario.reseat(game)
@@ -305,7 +305,7 @@ static func crew_release() -> void:
 			moved.append(event)
 	var cannon: ElementState = game.s.floors[0].elements[-2]
 	var sling: ElementState = game.s.floors[0].elements[-1]
-	check(sling.kitten == 3 and sling.manual, "a kitten assigned by command stays posted")
+	check(sling.kitten == 1 and sling.manual, "a kitten assigned by command stays posted")
 	var released_ids: Array = released.map(func(event: Event) -> Variant: return event.fields.id)
 	check(released_ids.has(first_id), "the automatic crew is announced: %s" % [released_ids])
 	check(not released_ids.has(first_id + 1), "the manual crew is not released")

@@ -81,4 +81,6 @@ static func result_keys() -> void:
 	var session := Session.new(Scenario.at_wave(3, Run.V1_RULES))
 	var view := Presentation.inspection(session.inspect(), "en")
 	var preview: Dictionary = view.get("preview", {})
-	check(preview.has("reward_note"), "preview has reward_note")
+	check(
+		str(preview.get("reward_note", "")).contains("group of 3"), "V1 preview explains the reward"
+	)

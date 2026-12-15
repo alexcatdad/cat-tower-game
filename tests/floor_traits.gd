@@ -238,16 +238,20 @@ static func drafty() -> void:
 	check(base == 100 and fast == 110, "drafty: 10%% faster mobs: %d to %d" % [base, fast])
 	check(_pay("drafty") - _pay("") == 3, "drafty: each of 3 repelled mobs pays 1 more fish")
 	check(_pay("cozy") == _pay(""), "other traits leave the pay alone")
+	check(_pay("", Run.V1_RULES, 5) == 6, "V1: 5 kills pay 1 fish plus wave and arrival bonuses")
+	check(_pay("drafty", Run.V1_RULES, 5) == 11, "V1: drafty still pays for every kill")
+	check(_pay("", Run.LEGACY_RULES, 5) == 10, "Legacy: 5 kills still pay 5 fish")
 
 
-static func _pay(trait_id: String) -> int:
-	var game := Scenario.at_wave(6, Run.RULES, 42, 2)
+static func _pay(trait_id: String, rules: String = Run.RULES, kills: int = 3) -> int:
+	var game := Scenario.at_wave(6, rules, 42, 2)
 	game.s.floors[1].trait_id = trait_id
+	var before := game.s.fish
 	game.apply({"op": "start_wave"})
 	game.s.combat.schedule.clear()
-	game.s.combat.kills = 3
+	game.s.combat.kills = kills
 	game.apply({"op": "step_ticks", "count": 1})
-	return game.s.fish
+	return game.s.fish - before
 
 
 ## Cluttered slows mobs on wrappers by a quarter more and charges a fish to place a wall.

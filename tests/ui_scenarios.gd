@@ -177,7 +177,7 @@ static func touch_scroll(d: Driver) -> void:
 				"touch_scroll",
 				"a swipe changed the game (bought something?), emulate mouse %s" % emulate
 			)
-		if d.hud._card.visible:
+		if d.hud.inspector._card.visible or is_instance_valid(d.hud.inspector.inspection):
 			d.fail(
 				"touch_scroll",
 				"a slow swipe on the list opened an item card (emulate %s)" % emulate
@@ -232,11 +232,12 @@ static func button_sweep(d: Driver) -> void:
 		var label := Driver.label(target)
 		var before := d.signature()
 		layout_audit(d)
-		await d.click_button(target)
+		var acted := await d.click_button(target)
 		d.drain_errors("button '%s'" % label)
 		check_toast(d, "pressing '%s'" % label)
 		if (
-			d.signature() == before
+			acted
+			and d.signature() == before
 			and d.toast().is_empty()
 			and not NO_OP_BUTTONS.any(func(part: String) -> bool: return label.contains(part))
 		):
@@ -429,8 +430,10 @@ static func build_round(d: Driver) -> void:
 			if Driver.label(candidate).begins_with("Buy ") and not candidate.disabled:
 				var fish_before: int = d.session.view().fish
 				var label := Driver.label(candidate)
-				await d.click_button(candidate)
+				var confirmed := await d.click_button(candidate)
 				d.drain_errors("buying")
+				if not confirmed:
+					continue
 				check_toast(d, "buying '%s'" % label)
 				if d.session.view().fish >= fish_before:
 					# Refused with a message is fine (storage full); nothing at all is not.
@@ -530,8 +533,10 @@ static func reserve_and_claim(d: Driver) -> void:
 	for candidate in d.buttons():
 		if Driver.label(candidate).begins_with("Claim ") and not candidate.disabled:
 			var held: int = d.session.view().reserved.size()
-			await d.click_button(candidate)
+			var confirmed := await d.click_button(candidate)
 			d.drain_errors("claiming")
+			if not confirmed:
+				continue
 			if d.session.view().reserved.size() >= held:
 				d.fail("dead_button", "'%s' did not claim the offer" % Driver.label(candidate))
 			return
@@ -673,7 +678,7 @@ static func known_gaps(_d: Driver) -> Array[String]:
 	return known
 
 
-## Selects each placed element by clicking it, then upgrades the first one and demolishes the last.
+## Selects each placed element, then tries upgrading and demolishing while keeping a defender.
 static func poke_placed(d: Driver) -> void:
 	await d.key(KEY_3)
 	await unpick(d)
@@ -710,7 +715,10 @@ static func poke_placed(d: Driver) -> void:
 		if first.level <= level_before:
 			d.fail("dead_button", "'%s' did not raise the level" % upgrade.text)
 	var last := targets[targets.size() - 1]
-	if coin(2):
+	var defenders := targets.filter(
+		func(e: ElementState) -> bool: return EconomyData.is_manned(e.kind)
+	)
+	if coin(2) and (not EconomyData.is_manned(last.kind) or defenders.size() > 1):
 		await d.click(d.cell_point(last.cell))
 		var selected_id: int = d.hud.selected.id if d.hud.selected != null else -1
 		var demolish := d.button("Demolish ")
@@ -787,8 +795,10 @@ static func use_consumables(d: Driver) -> void:
 			continue
 		var before := d.signature()
 		var label := Driver.label(candidate)
-		await d.click_button(candidate)
+		var confirmed := await d.click_button(candidate)
 		d.drain_errors("using")
+		if not confirmed:
+			continue
 		if not d.hud.using.is_empty():
 			var lit: Array = d.board.use_cells.keys()
 			var cell := -1

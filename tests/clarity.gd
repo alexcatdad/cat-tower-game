@@ -331,6 +331,7 @@ static func _error(session: Session, command: Dictionary, code: String) -> Dicti
 static func explained_errors() -> void:
 	var session := Session.new(Run.new(42, Run.V1_RULES))
 	var s := session.run.s
+	s.inventory["ranger"] = 1
 	var before := session.state_hash()
 	var details := _error(session, {"op": "use", "kind": "power"}, "wrong_phase")
 	check(
@@ -1763,6 +1764,7 @@ static func playtest_findings() -> void:
 static func playtest_findings_refusals() -> void:
 	var session := Session.new(Run.new(42, Run.V1_RULES))
 	var floor: FloorState = session.run.s.floors[0]
+	session.run.s.inventory["cannon"] = 2
 	var pad: int = floor.pads[0]
 	var placed := session.submit({"op": "place", "kind": "cannon", "cell": pad})
 	var placed_error: String = placed.error
@@ -1820,7 +1822,9 @@ static func boss_nap_countdown() -> void:
 	session.submit({"op": "step_ticks", "count": 5})
 	var nap: Dictionary = ActorData.ACTORS.chonkinator.nap
 	var body: Variant = game.s.combat.bosses[0]
-	check(_nap_alert(session).get("comfort_lasts_ticks", -1) == -1, "a climbing boss has no countdown")
+	check(
+		_nap_alert(session).get("comfort_lasts_ticks", -1) == -1, "a climbing boss has no countdown"
+	)
 	body.occupying = true
 	body.hp = 1000
 	var previous := 0
@@ -1833,7 +1837,9 @@ static func boss_nap_countdown() -> void:
 		var expected := ceili(float(comfort) / drain) * interval
 		check(ticks == expected, "comfort %d lasts %d ticks, got %d" % [comfort, expected, ticks])
 		if previous != 0:
-			check(ticks < previous, "the countdown falls with comfort: %d then %d" % [previous, ticks])
+			check(
+				ticks < previous, "the countdown falls with comfort: %d then %d" % [previous, ticks]
+			)
 		previous = ticks
 		for language: String in LANGUAGES:
 			var rows: Array = Presentation.inspection(session.inspect(), language).alerts
@@ -1847,7 +1853,9 @@ static func boss_nap_countdown() -> void:
 				"%s the alert says about %d seconds: %s" % [language, seconds, message]
 			)
 	body.hp = nap.drain
-	check(not _nap_alert(session).has("comfort_lasts_ticks"), "no countdown when stamina ends first")
+	check(
+		not _nap_alert(session).has("comfort_lasts_ticks"), "no countdown when stamina ends first"
+	)
 
 
 static func _nap_alert(session: Session) -> Dictionary:

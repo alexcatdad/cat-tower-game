@@ -215,6 +215,9 @@ static func item_cards() -> void:
 	for kind: String in ["power", "slow", "tamago", "ebi_nigiri", "platform", "mine"]:
 		check(ItemCard.describe(kind).split("\n").size() >= 2, "%s has no card text" % kind)
 	check(ItemCard.describe("power").contains("+5"), "the power card quotes its damage")
+	check(ItemCard.describe("mine").contains("19 damage"), "mine includes its level-one bonus")
+	for boss: String in ["great_dustball", "squirrel_kingpin", "moth_queen", "roomba"]:
+		check(ItemCard.challenge(boss).contains("extra fish"), "challenge shows the reward")
 	# Every placeable element has a card, whatever its traits (a trap's effect varies by kind).
 	for kind: String in EconomyData.ELEMENTS:
 		check(ItemCard.describe(kind).contains("\n"), "%s: the item card says nothing" % kind)
@@ -232,7 +235,22 @@ static func combat_items() -> void:
 	var order := hud._wave_items.duplicate()
 	check(order.has("comfort"), "the comfort slot stays visible at full comfort")
 	check(_button(hud, "use Comfort (1 held)") == null, "full comfort cannot be refilled")
-	for i in 3:
+	var power := _button(hud, "use Power (4 held)")
+	check(power != null, "Power is inspectable")
+	if power != null:
+		power.pressed.emit()
+		var close := _button(hud, "Close")
+		check(close != null and s.consumables.power == 4, "reading a power spends nothing")
+		if close != null:
+			close.pressed.emit()
+		check(not is_instance_valid(hud.inspector.inspection), "Close dismisses the card")
+		power.pressed.emit()
+		var confirm := _button(hud, "Use")
+		check(confirm != null, "the card offers an explicit Use action")
+		if confirm != null:
+			confirm.pressed.emit()
+		check(s.consumables.power == 3, "confirming spends exactly one charge")
+	for i in 2:
 		hud.send({"op": "use", "kind": "power"})
 	check(ItemCard.time_left(s, "power") == "×3 13s", "Power shows stacks and game seconds")
 	check(not ItemCard.refresh_power(s), "a new buff does not ask for a refresh")
@@ -363,6 +381,11 @@ static func reserve_and_claim_buttons() -> void:
 		if claim != null:
 			check(not claim.tooltip_text.strip_edges().is_empty(), "Claim has a tooltip")
 			claim.pressed.emit()
+			check(session.view().fish == fish, "inspection does not spend fish")
+			var confirm := _button(hud, "Claim · %d fish" % session.view().ruleset.price(offer))
+			check(confirm != null, "claim inspection shows the cost")
+			if confirm != null:
+				confirm.pressed.emit()
 			check(session.view().reserved.is_empty(), "Claim takes it off the reserved list")
 			check(session.view().fish < fish, "Claim pays the price")
 	_check_tooltips(hud, "after reserving")
@@ -373,6 +396,7 @@ static func reserve_and_claim_buttons() -> void:
 ## Looking through even a large crew must never strip another post or journal a command.
 static func assign_buttons() -> void:
 	var game := Run.new(1, Run.V1_RULES)
+	game.s.inventory["sling"] = 1
 	for kind: String in ["cannon", "sling"]:
 		for action: Dictionary in game.actions():
 			if action.op == "place" and action.kind == kind:
@@ -637,9 +661,8 @@ static func first_wave_guide() -> void:
 		pick.pressed.emit()
 	check(hud.picked == "cannon", "the lesson selects a real inventory item")
 	check(game.state_hash() == before, "guidance never spends fish or places a defender")
-	for cell: int in [83, 91]:
-		hud.send({"op": "place", "kind": "cannon", "cell": cell})
-	check(_button(hud, "Open shop") != null, "two crewed defenders finish the lesson")
+	hud.send({"op": "place", "kind": "cannon", "cell": 83})
+	check(_button(hud, "Open shop") != null, "one crewed defender finishes the lesson")
 	hud.send({"op": "start_wave"})
 	check(hud.tab == "shop", "the guide gives way to normal controls")
 	hud.free()

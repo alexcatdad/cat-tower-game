@@ -39,6 +39,8 @@ static func run() -> Array:
 
 static func taken_kitten_is_refilled() -> void:
 	var game := Scenario.at_wave(3, Run.V1_RULES, 7)
+	Run.Economy._recruit(game.s)
+	Run.Economy._recruit(game.s)
 	var kittens := game.s.kittens.size()
 	var cannons: Array[ElementState] = []
 	for index in range(3):

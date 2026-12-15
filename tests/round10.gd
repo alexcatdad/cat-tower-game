@@ -88,9 +88,9 @@ static func every_command_returns_facts() -> void:
 	var id: int = placed.id
 	var upgraded := _accept(session, {"op": "upgrade", "id": id}, seen)
 	check(upgraded.get("fish_spent", -1) >= 0, "upgrade names what it cost: %s" % [upgraded])
-	var assigned := _accept(session, {"op": "assign", "id": id, "kitten": 2}, seen)
+	var assigned := _accept(session, {"op": "assign", "id": id, "kitten": 1}, seen)
 	check(
-		assigned.get("kitten") == 2 and assigned.has("previous_kitten"),
+		assigned.get("kitten") == 1 and assigned.has("previous_kitten"),
 		"assign names the kitten and the one before: %s" % [assigned]
 	)
 	var moved := _accept(session, {"op": "relocate", "id": id, "cell": cells[1]}, seen)

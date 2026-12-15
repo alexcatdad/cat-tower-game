@@ -408,8 +408,22 @@ func click_button(target: Button) -> bool:
 				"'%s' stays out of view after scrolling its panel" % label(target)
 			)
 			return false
+	var previous := hud.inspector.inspection
 	await click(target.get_global_rect().get_center())
-	return true
+	var inspection := hud.inspector.inspection
+	if not is_instance_valid(inspection) or inspection == previous:
+		return true
+	var actions: Array[Button] = []
+	_collect(inspection, actions)
+	for action in actions:
+		if action.text != "Close" and not action.disabled:
+			await click(action.get_global_rect().get_center())
+			return true
+	for action in actions:
+		if action.text == "Close":
+			await click(action.get_global_rect().get_center())
+			break
+	return false
 
 
 func _scroll_list(node: Control) -> ScrollContainer:

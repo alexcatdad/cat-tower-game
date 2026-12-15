@@ -336,12 +336,11 @@ const RULESETS := {
 		"prestige": true,
 		"starting_kit":
 		{
-			"fish": STARTING_KIT.fish,
-			"kittens": STARTING_KIT.kittens,
-			"inventory": STARTING_KIT.inventory,
-			"random_extra": STARTING_KIT.random_extra,
-			"stations": STARTING_KIT.stations,
-			"extra_inventory": {EconomyData.LURE: 1},
+			"fish": 7,
+			"kittens": 2,
+			"inventory": {"cannon": 1},
+			"random_extra": [],
+			"stations": ["kitchen"],
 		},
 	},
 }

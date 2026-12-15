@@ -1322,7 +1322,7 @@ Traps and structures need no crew. The wrapper, mine, lure, spring paw, suspicio
 ### Mine (`mine`)
 
 - **Name:** Mine / Mină
-- **Role:** Damages every mob within 1 tile when stepped on, then recharges. Bought or crafted by the Toy Workshop. Goes off on Chonkinator too.
+- **Role:** A ground enemy triggers a ring and a damage number. Hits ground enemies within 1 tile, then recharges. Bought or crafted by the Toy Workshop. Goes off on Chonkinator too.
 - **Silhouette:** A squeaky toy (rubber ball or wind-up frog) half buried in the floor covering.
 - **Colors and materials:** Bright rubber, a red squeaker button on top.
 - **States to show:** Armed (button up, faint glow), triggered (squeak burst ring covering the neighboring tiles), recharging (button slowly rising, dimmed), L2 and L3 (bigger toy, extra stripe), disarmed by a raccoon (red "off" tag), destroyed.

@@ -371,13 +371,12 @@ const V1_CHONKINATOR_WAVE := 10
 const V1_CRAWLER_DEBUT := 21
 # V1's first wave on each new floor (waves 6, 11, 16 and 21), fought while the player rebuilds
 # there with the floors above dormant, draws this percent of its regular enemy budget.
-const V1_FRESH_FLOOR_BUDGET_PERCENT := 46
+const V1_FRESH_FLOOR_BUDGET_PERCENT := 68
 const FRESH_FLOOR_RAMP_WAVES := 3
-const V1_CHONKINATOR_STAMINA := 1450
+const V1_CHONKINATOR_STAMINA := 1620
 const VACUUM_STAMINA := 5700
 ## The lane rules' Vacuum: the floors hold fewer weapons (pads), so the finale needs less stamina.
-## Tuned with `just sweep` over seeds 1-32: the baseline player wins every seed.
-const LANES_VACUUM_STAMINA := 1650
+const LANES_VACUUM_STAMINA := 2200
 ## Lane blockers cost this percent of their listed price: closing a whole branch is expensive.
 const LANES_BLOCKER_PRICE_PERCENT := 300
 const VACUUM_APPROACH_TICKS := 300

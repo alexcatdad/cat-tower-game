@@ -59,6 +59,7 @@ const MUZZLE_SCALE := 0.45
 ## An entrance glows amber for this long when an enemy comes through it.
 const DOOR_SECONDS := 0.7
 const LANDING_SECONDS := 0.5
+const MINE_BLAST_SECONDS := 0.75
 const AMBER := Color(1.0, 0.72, 0.3)
 const CREAM := Color(0.99, 0.94, 0.84)
 ## Event codes that put a status effect over a mob: the sheet state each plays.
@@ -84,6 +85,11 @@ class Puff:
 	var follow := -1
 	## The fraction of the sheet's size it is drawn at.
 	var scale := 1.0
+
+
+class MineBlast:
+	var born := 0.0
+	var damage := 0
 
 
 class Tracer:
@@ -195,6 +201,7 @@ var _puffs: Array[Puff] = []
 var _struck: Dictionary[int, float] = {}
 ## Entrance cell to the clock time an enemy last came through it, for its glow.
 var _doors: Dictionary[int, float] = {}
+var _mine_blasts: Dictionary[int, MineBlast] = {}
 
 
 func _init() -> void:
@@ -296,6 +303,16 @@ func on_events(events: Array[Event]) -> void:
 				_struck[target_id] = _clock + TRACER_SECONDS
 				_add_fx("projectile", "hit_puff", tracer.to, -1, 0.7, TRACER_SECONDS, HIT_SCALE)
 				_add_fx("projectile", "hit_puff", _arc(tracer, 0.0), -1, 0.5, 0.0, MUZZLE_SCALE)
+		elif (
+			event.code == "area_damage" and event.fields.get("kind") == "mine" and _on_battlefield()
+		):
+			var blast := MineBlast.new()
+			blast.born = _clock
+			blast.damage = _field_int(event, "damage")
+			_mine_blasts[_field_int(event, "cell")] = blast
+			var victims: Array = event.fields.get("target_ids", [])
+			for victim: int in victims:
+				_struck[victim] = _clock
 		elif event.code in STATUS_FX:
 			var spec: Array = STATUS_FX[event.code]
 			var state: String = spec[0]
@@ -341,6 +358,7 @@ func on_events(events: Array[Event]) -> void:
 			if event.code == "battle_moved" or session.view().combat == null:
 				_doors.clear()
 				_puffs.clear()
+				_mine_blasts.clear()
 			if session.view().combat == null:
 				_max_hp.clear()
 
@@ -420,9 +438,9 @@ func tapped_cell(point: Vector2, floor_state: FloorState) -> int:
 		if not CombatData.WEAPONS.has(element.kind):
 			continue
 		var foot := Iso.cell_to_screen(element.cell, floor_state.width)
-		var offset := (point - foot + Vector2(0, 78)) / Vector2(50, 80)
+		var offset := (point - foot + Vector2(0, 52)) / Vector2(54, 65)
 		if stacked_choices:
-			offset = (point - foot + Vector2(0, 92)) / Vector2(60, 94)
+			offset = (point - foot + Vector2(0, 62)) / Vector2(62, 76)
 		if foot.y > front and offset.length_squared() <= 1.0:
 			front = foot.y
 			cell = element.cell
@@ -457,7 +475,7 @@ func view_bounds() -> Rect2:
 		var top := -56.0
 		for pad in floor_state.pads:
 			var foot := Iso.cell_to_screen(pad, floor_state.width)
-			top = maxf(top, grid.position.y - foot.y + 170.0)
+			top = maxf(top, grid.position.y - foot.y + (132.0 if stacked_choices else 146.0))
 		return grid.grow_individual(0.0, top, 0.0, -112.0)
 	# The entrance arches stand over the grid's edge, so the frame takes them in too.
 	var bounds := Iso.floor_bounds(floor_state.width, floor_state.height)
@@ -671,8 +689,13 @@ func _draw_rug_preview(floor_state: FloorState) -> void:
 	_draw_rug(position_of(rug_cell, floor_state), rug_default)
 
 
-## The cells the picked kind can go on now on the shown floor, from the session's legal place
-## action (item classes, occupancy and the seal rule), read again only when the floor changes.
+## Whether the selected item can be placed on this cell of the visible floor.
+func can_place(cell: int) -> bool:
+	var floor_state := current_floor()
+	return floor_state != null and not placing.is_empty() and _legal_cells(floor_state).has(cell)
+
+
+## Cache validated placements while the selected item and floor are unchanged.
 func _legal_cells(floor_state: FloorState) -> Dictionary[int, bool]:
 	var key: Array = [
 		placing,
@@ -762,9 +785,13 @@ func _draw_landmarks(floor_state: FloorState) -> void:
 	var nap := Sheets.find("nap_spot", nap_state)
 	if nap != null:
 		var bed := Iso.cell_to_screen(floor_state.goal, width)
-		_soft_shadow(bed, 66.0)
+		draw_colored_polygon(Iso.diamond(bed, 3.0), Color("a64767"))
+		draw_colored_polygon(Iso.diamond(bed, 10.0), Color("e895a9"))
+		_soft_shadow(bed, 62.0)
+		var size := 1.68
+		bed.y += clampf((nap.figure.x - nap.figure.y) * -size, -10.0, 48.0)
 		Sheets.draw(
-			self, nap, "SE", age if nap_state == "comfort_hit" else _clock, bed, Color.WHITE, 1.95
+			self, nap, "SE", age if nap_state == "comfort_hit" else _clock, bed, Color.WHITE, size
 		)
 	var entrance_state := "active_spawn" if session.phase() == "COMBAT" else "quiet"
 	var arch := VillageScene.texture("entrance_arch")
@@ -801,7 +828,7 @@ func _draw_landmark_captions(floor_state: FloorState) -> void:
 		and floor_state.has_lanes()
 		and Board.weapon_range(kind, 0) > 0
 	):
-		var target := 0.62 if stacked_choices else 0.52
+		var target := 0.72 if stacked_choices else 0.52
 		var magnify := clampf(target / get_global_transform_with_canvas().get_scale().x, 1.0, 2.0)
 		var pads := use_cells if moving else _legal_cells(floor_state)
 		for cell: int in pads:
@@ -818,7 +845,7 @@ func _draw_landmark_captions(floor_state: FloorState) -> void:
 					str(count),
 					Vector2(0, 12 if stacked_choices else 10),
 					false,
-					34 if stacked_choices else 28
+					38 if stacked_choices else 28
 				)
 			elif guards:
 				_draw_paw(Vector2.ZERO, Color("633d2c"))
@@ -855,12 +882,7 @@ func _landmark(label: String, cell: Vector2, keep := false) -> void:
 func _draw_range_preview(floor_state: FloorState) -> void:
 	var kind := ""
 	var origin := -1
-	if (
-		not placing.is_empty()
-		and floor_state.buildable.has(_hover_cell)
-		and element_at(_hover_cell) == null
-		and not Board.guarded(floor_state, _hover_cell, session.run.ruleset.entrance_guard)
-	):
+	if can_place(_hover_cell) and _hover_cell >= 0:
 		kind = placing
 		origin = _hover_cell
 	elif selected_id >= 0:
@@ -869,14 +891,24 @@ func _draw_range_preview(floor_state: FloorState) -> void:
 			kind = chosen.kind
 			origin = chosen.cell
 	var reach := Board.weapon_range(kind, 0) if not kind.is_empty() else 0
+	if kind == "mine":
+		reach = _mine_radius()
 	if reach <= 0:
 		return
 	var width := floor_state.width
 	for cell in range(width * floor_state.height):
-		if cell != origin and Board.distance(cell, origin, width) <= reach:
-			draw_colored_polygon(
-				Iso.diamond(Iso.cell_to_screen(cell, width), 10.0), Color(1.0, 0.5, 0.35, 0.35)
-			)
+		if Board.distance(cell, origin, width) > reach:
+			continue
+		var at := Iso.cell_to_screen(cell, width)
+		if kind == "mine":
+			var rim := Iso.diamond(at, 5.0)
+			rim.append(rim[0])
+			draw_polyline(rim, Color("814352"), 10.0, true)
+			draw_polyline(rim, Color("ffd075"), 5.0, true)
+			if cell == origin:
+				draw_colored_polygon(Iso.diamond(at, 24.0), Color("ffd075"))
+		elif cell != origin:
+			draw_colored_polygon(Iso.diamond(at, 8.0), Color(1.0, 0.56, 0.28, 0.43))
 
 
 ## A small paw print on a guarded tile next to an entrance: the doorway, kept clear.
@@ -1074,6 +1106,22 @@ func _draw_ghost(ghost: Ghost) -> void:
 ## The sheet an element shows now: a fresh shot's firing sheet, else its idle for the level.
 func _element_sheet(element: ElementState) -> Sheets.Sheet:
 	var level := element.level
+	if element.kind == "mine":
+		var state := session.view()
+		var blast: MineBlast = _mine_blasts.get(element.cell)
+		var mode := ""
+		if blast != null and _clock - blast.born < 0.32:
+			mode = "triggered"
+		elif state.combat != null and _on_battlefield():
+			var key := str(element.id)
+			if state.combat.disarmed.has(key):
+				mode = "disarmed_raccoon"
+			elif state.combat.ready.get(key, 0) > state.tick or _is_mine_stomped(element):
+				mode = "recharging"
+		if not mode.is_empty():
+			var pose := Sheets.find(element.kind, mode)
+			if pose != null:
+				return pose
 	var fired_at: float = _fired.get(element.id, -100.0)
 	if _clock - fired_at < 0.6:
 		var firing := Sheets.find(element.kind, "firing")
@@ -1196,8 +1244,9 @@ func _draw() -> void:
 			draw_colored_polygon(
 				Iso.diamond(position_of(cell, floor_state), 12.0), Color(1.0, 0.85, 0.3, 0.55)
 			)
-		_draw_range_preview(floor_state)
 		_draw_routes(floor_state)
+		_draw_mine_cells(floor_state)
+		_draw_range_preview(floor_state)
 	elif session.phase() == "COMBAT":
 		_draw_routes(floor_state)
 	_draw_landmarks(floor_state)
@@ -1285,6 +1334,7 @@ func _draw() -> void:
 				Color(1.0, 0.9, 0.4, 1.0 - progress),
 				3.0
 			)
+	_draw_mine_blasts(floor_state)
 	for entry in _puffs:
 		var age := _clock - entry.born
 		if age < 0.0:
@@ -1396,6 +1446,58 @@ func _draw_trail(tracer: Tracer, progress: float) -> void:
 		draw_line(_arc(tracer, back), _arc(tracer, back + step * 0.5), colour, 3.0, true)
 
 
+func _is_mine_stomped(element: ElementState) -> bool:
+	var state := session.view()
+	return (
+		state.combat != null
+		and _on_battlefield()
+		and state.combat.stomped.get(str(element.id), 0) > state.tick
+	)
+
+
+func _draw_mine_cells(floor_state: FloorState) -> void:
+	if placing != "mine":
+		return
+	for cell: int in _legal_cells(floor_state):
+		var at := Iso.cell_to_screen(cell, floor_state.width)
+		draw_colored_polygon(Iso.diamond(at, 8.0), Color("154744"))
+		draw_colored_polygon(Iso.diamond(at, 15.0), Color("40beae"))
+		draw_colored_polygon(Iso.diamond(at, 31.0), Color("b9fff0"))
+
+
+static func _mine_radius() -> int:
+	var effects: Array = EconomyData.element("mine").on_enter
+	var effect: Dictionary = effects[0]
+	return effect.radius
+
+
+func _draw_mine_blasts(floor_state: FloorState) -> void:
+	if not _on_battlefield():
+		return
+	for cell: int in _mine_blasts:
+		var blast := _mine_blasts[cell]
+		var progress := (_clock - blast.born) / MINE_BLAST_SECONDS
+		if progress >= 1.0:
+			continue
+		var at := Iso.cell_to_screen(cell, floor_state.width)
+		var fade := 1.0 - progress
+		var radius := Iso.TILE_W * (0.28 + 0.42 * smoothstep(0.0, 0.5, progress))
+		draw_set_transform(at, 0.0, Vector2(1.0, Iso.TILE_H / Iso.TILE_W))
+		draw_circle(Vector2.ZERO, radius, Color("f99454", fade * 0.4), true, -1.0, true)
+		draw_arc(Vector2.ZERO, radius, 0, TAU, 48, Color("ffdf80", fade), 11.0, true)
+		draw_set_transform(Vector2.ZERO)
+		var zoom := maxf(get_global_transform_with_canvas().get_scale().x, 0.01)
+		var text := "-%d" % blast.damage
+		var point := at + Vector2(0, -24.0 - 20.0 * progress) / zoom
+		draw_set_transform(point, 0.0, Vector2.ONE / zoom)
+		var baseline := Vector2(-60, 0)
+		draw_string_outline(
+			_font, baseline, text, HORIZONTAL_ALIGNMENT_CENTER, 120, 26, 6, Plush.INK
+		)
+		draw_string(_font, baseline, text, HORIZONTAL_ALIGNMENT_CENTER, 120, 26, CREAM)
+		draw_set_transform(Vector2.ZERO)
+
+
 ## Each entrance an enemy just came through glows amber on the felt in front of it, fading.
 func _draw_doors(floor_state: FloorState) -> void:
 	for cell: int in _doors:
@@ -1430,7 +1532,7 @@ func _draw_stand(foot: Vector2) -> Vector2:
 	if art == null:
 		draw_colored_polygon(Iso.diamond(foot + Vector2(0, 3), 8.0), Color(0.12, 0.06, 0.18, 0.2))
 		return foot
-	var size := art.get_size() * (STAND_WIDTH / art.get_width())
+	var size := art.get_size() * (STAND_WIDTH / art.get_width()) * Vector2(1.0, 0.52)
 	var top_left := foot - Vector2(size.x * 0.5, size.y * STAND_BASE)
 	draw_texture_rect(art, Rect2(top_left, size), false)
 	var top := top_left + Vector2(size.x * 0.5, size.y * STAND_TOP)
@@ -1502,15 +1604,16 @@ func _draw_lane_build(floor_state: FloorState) -> void:
 			if not taken.has(-1 - lot):
 				var centre := FloorPlate.lot_centre(floor_state.lots[lot], width)
 				draw_colored_polygon(_lot_diamond(centre, 14.0), lit)
-	elif not placing.is_empty() and rug_cell < 0:
+	elif not placing.is_empty() and placing != "mine" and rug_cell < 0:
 		for cell: int in _legal_cells(floor_state):
 			draw_colored_polygon(Iso.diamond(Iso.cell_to_screen(cell, width), 10.0), lit)
 	for cell: int in use_cells:
 		draw_colored_polygon(
 			Iso.diamond(position_of(cell, floor_state), 12.0), Color(1.0, 0.85, 0.3, 0.55)
 		)
-	_draw_range_preview(floor_state)
 	_draw_routes(floor_state)
+	_draw_mine_cells(floor_state)
+	_draw_range_preview(floor_state)
 
 
 ## A lot's 2x2 diamond around its centre, inset by some pixels.
@@ -1645,6 +1748,9 @@ func _draw_element(element: ElementState, floor_state: FloorState) -> void:
 		var sheet_time := since if sheet.loops == false else _clock
 		if element.kind == EconomyData.GATE:
 			sheet_time = 100.0
+		if element.kind == "mine":
+			var blast: MineBlast = _mine_blasts.get(element.cell)
+			sheet_time = maxf(0.0, _clock - blast.born) if blast != null else 0.0
 		if CombatData.WEAPONS.has(element.kind) and element.cell >= 0:
 			center = _draw_stand(center)
 		else:
@@ -1664,19 +1770,19 @@ func _draw_element(element: ElementState, floor_state: FloorState) -> void:
 		# A weapon with no kitten on it never fires: show it dimmed with a small warning mark.
 		var unmanned := CombatData.WEAPONS.has(element.kind) and element.kitten < 0
 		var tint := Color(0.66, 0.66, 0.78) if unmanned else Color.WHITE
-		var fit := Iso.TILE_W / sheet.cell.x
+		var fit := minf(1.0, Iso.TILE_W / sheet.cell.x)
 		if CombatData.WEAPONS.has(element.kind):
-			Sheets.draw(
-				self, sheet, facing, sheet_time, center, tint, 1.65 if stacked_choices else 1.38
-			)
-		elif fit < 1.0:
-			# Wider sheets (the production buildings, always facing SE) shrink to one tile, like
-			# the weapons. Sheets.draw sets its own transform only for flipped facings.
-			draw_set_transform(center, 0.0, Vector2(fit, fit))
-			Sheets.draw(self, sheet, facing, sheet_time, Vector2.ZERO, tint)
-			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-		else:
-			Sheets.draw(self, sheet, facing, sheet_time, center, tint)
+			fit = 1.5 if stacked_choices else 1.38
+		elif element.kind == "mine":
+			fit = 1.18
+			center.y += 8.0
+			if _is_mine_stomped(element):
+				tint = Color("9b869f")
+			draw_colored_polygon(Iso.diamond(center, 16.0), Color("814352"))
+			draw_colored_polygon(Iso.diamond(center, 23.0), Color("ffc779"))
+		if element.cell >= 0:
+			center.y += clampf((sheet.figure.y - sheet.figure.x) * fit, -9.0, 46.0)
+		Sheets.draw(self, sheet, facing, sheet_time, center, tint, fit)
 		if unmanned:
 			_draw_unmanned_mark(center)
 		_draw_weapon_buffs(element, center)
@@ -1760,7 +1866,8 @@ func _draw_enemy(enemy: EnemyState, at: Vector2) -> void:
 	var transform := get_global_transform_with_canvas()
 	var zoom := maxf(0.01, transform.get_scale().x)
 	var boss := enemy is BossState
-	var radius := 78.0 if boss else maxf(38.0, 14.0 / zoom) * _crowd_scale
+	var contact_size := 17.0 if stacked_choices else 14.0
+	var radius := 78.0 if boss else maxf(38.0, contact_size / zoom) * _crowd_scale
 	draw_set_transform(at, 0, Vector2(1.0, 0.42))
 	draw_circle(Vector2.ZERO, radius, Color("6b2b4966"), true, -1.0, true)
 	draw_circle(Vector2.ZERO, radius * 0.72, Color("52203852"), true, -1.0, true)
@@ -1768,7 +1875,12 @@ func _draw_enemy(enemy: EnemyState, at: Vector2) -> void:
 	if sheet != null:
 		var facing: String = _facing.get(enemy.id, "SE")
 		var figure := sheet.figure
-		var grown := clampf(35.0 / (zoom * maxf(figure.x, 1.0)), ENEMY_SCALE, 8.0) * _crowd_scale
+		var target := 45.0 if stacked_choices else 35.0
+		var grown := clampf(target / (zoom * maxf(figure.x, 1.0)), ENEMY_SCALE, 8.0) * _crowd_scale
+		if stacked_choices and not boss:
+			var clearance := (transform * at).y - hud_top - 76.0
+			var lift := maxf(1.0, figure.y * zoom)
+			grown = minf(grown, maxf(ENEMY_SCALE, clearance / lift))
 		if boss:
 			# Leave room for the header as a large boss steps over the back rail.
 			var clearance := (transform * at).y - 78.0

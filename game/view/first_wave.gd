@@ -1,5 +1,5 @@
 extends RefCounted
-## Guide the first two placements without making any decisions for the player.
+## Guide the first placement without making any decisions for the player.
 const Board = preload("res://sim/board.gd")
 const RunState = preload("res://sim/state/run_state.gd")
 const Plush = preload("res://game/view/plush.gd")
@@ -12,10 +12,10 @@ const LESSONS := (
 	+ "touch, tap a pad to preview and tap again to place.\n\nLook after "
 	+ "your crew\nTap a defender marked ! and choose Crew. Kittens fire "
 	+ "automatically. Slings and Yarn Ballistas can also hit "
-	+ "flyers.\n\nSpend your fish\nHold items for details. Buy in the "
+	+ "flyers.\n\nSpend your fish\nTap offers for details. Buy in the "
 	+ "shop or tap a defender to upgrade. During a wave, use Power for "
-	+ "extra damage or Comfort to recover.\n\nGo downstairs\nChoose a "
-	+ "room and redeploy your defenders. Clearing a floor returns them "
+	+ "extra damage or Comfort to recover. Inspecting powers pauses the wave.\n\nGo downstairs\n"
+	+ "Choose a room and redeploy your defenders. Clearing a floor returns them "
 	+ "to storage for free, with all upgrades. Stations keep producing upstairs."
 )
 
@@ -42,11 +42,11 @@ static func panel(
 		+ "costs comfort. Pick a free Cannon."
 	)
 	var available: bool = s.inventory.get("cannon", 0) > 0
-	if ready >= 2:
-		title = "4  ·  Ready to go"
+	if ready >= 1:
+		title = "3  ·  Ready to go"
 		lesson = (
-			"Tap Start Wave. Kittens fire on their own. Keep comfort above zero "
-			+ "for five waves to reclaim this floor."
+			"Your kitten fires automatically. Start Wave or spend fish "
+			+ "in the shop for extra defense."
 		)
 	elif idle:
 		title = "Crew needed"
@@ -56,17 +56,11 @@ static func panel(
 		)
 	elif not picked.is_empty() and Board.weapon_range(picked, 0) <= 0:
 		title = "Try a defender"
-		lesson = "Pick a Cannon to switch back. Hold an item to learn what it does."
-	elif ready == 1:
-		title = "3  ·  Cover the bed"
-		lesson = (
-			"Place another defender. A gold ring means it can reach the bed. "
-			+ "Otherwise cover another stretch of path."
-		)
+		lesson = "Pick a Cannon to switch back. Tap a shop item to learn what it does."
 	elif not picked.is_empty():
 		title = "2  ·  Pick a pad"
 		lesson = (
-			"Numbers count path tiles in range. Pick a high number. On touch, "
+			"Higher numbers cover more path. Gold rings guard the bed. On touch, "
 			+ "tap once to preview and again to place."
 		)
 	elif not available:
@@ -83,7 +77,7 @@ static func panel(
 	var actions := HBoxContainer.new()
 	actions.custom_minimum_size.x = body.custom_minimum_size.x
 	row.add_child(actions)
-	if ready < 2 and available and picked != "cannon" and not idle:
+	if ready == 0 and available and picked != "cannon" and not idle:
 		var pick := Button.new()
 		pick.text = "Pick Cannon"
 		pick.icon = Sheets.still("cannon", 48)
@@ -94,7 +88,7 @@ static func panel(
 		pick.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		actions.add_child(pick)
 	var skip := Button.new()
-	skip.text = "Skip" if ready < 2 else "Open shop"
+	skip.text = "Skip" if ready == 0 else "Open shop"
 	skip.custom_minimum_size = Vector2(63, 48)
 	skip.pressed.connect(skip_guide)
 	actions.add_child(skip)

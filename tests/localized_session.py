@@ -258,6 +258,7 @@ def check_storage_feedback(locale, root):
     replies, _ = play(
         locale,
         root / f"{locale}-storage-slot.json",
+        {"op": "buy", "index": 3},
         {"op": "reserve", "index": 0},
         {"op": "buy", "index": 1},
         {"op": "inspect"},
@@ -267,13 +268,12 @@ def check_storage_feedback(locale, root):
         {"op": "claim", "index": 0},
         {"op": "inspect"},
         {"op": "export_replay", "path": Path(after_path).name},
-        {"op": "place", "kind": "cannon", "cell": v1_cells()[0][0]},
+        {"op": "place", "kind": "cannon", "cell": 57},
         {"op": "inspect"},
         {"op": "claim", "index": 0},
         {"op": "inspect"},
-        mode="v1",
     )
-    _, _, before, actions, _, buy, claim, after, _, placed, freed, claimed, recovered = replies
+    _, _, _, before, actions, _, buy, claim, after, _, placed, freed, claimed, recovered = replies
     state = before["result"]
     assert state == after["result"]
     assert json.loads(before_path.read_text()) == json.loads(after_path.read_text())
@@ -312,8 +312,9 @@ def check_delivery_fills_storage(locale, checkpoint):
     replies, _ = play(
         locale,
         checkpoint,
-        {"op": "place", "kind": "cannon", "cell": v1_cells()[0][1]},
+        {"op": "place", "kind": "cannon", "cell": 57},
         {"op": "place", "kind": "toy", "cell": -3},
+        {"op": "buy", "index": 3},
         {"op": "buy", "index": 1},
         {"op": "buy", "index": 2},
         {"op": "inspect"},
@@ -322,10 +323,9 @@ def check_delivery_fills_storage(locale, checkpoint):
         {"op": "inspect"},
         {"op": "start_wave"},
         {"op": "step_ticks", "count": 2000},
-        mode="v1",
     )
     assert all(reply["ok"] for reply in replies)
-    before, first, after, overflow = (replies[index] for index in (4, 6, 7, 9))
+    before, first, after, overflow = (replies[index] for index in (5, 7, 8, 10))
     assert before["result"]["storage"]["used"] == 7
     notices = [event for event in first["events"] if event["code"] == "delivery_filled_storage"]
     assert len(notices) == 1 and notices[0]["args"] == [8, 8]
@@ -360,7 +360,7 @@ def discover_v1(locale, root):
     assert {"op": "human_prestige"} not in actions["result"]
     assert challenge["error"]["code"] == "dustball_unavailable"
     assert prestige["error"]["code"] == "wrong_phase"
-    assert state["prices"]["lure"] == 5 and state["inventory"]["lure"] > 0
+    assert state["prices"]["lure"] == 5 and state["inventory"] == {"cannon": 1}
     assert (
         "20" in state["item_info"]["lure"]["description"]
         and "80" in state["item_info"]["lure"]["description"]
@@ -384,6 +384,7 @@ def trigger_lure(locale, root):
     replies, _ = play(
         locale,
         root / f"{locale}-lure-slot.json",
+        {"op": "buy", "index": 3},
         {"op": "place", "kind": "lure", "cell": v1_cells()[1][6]},
         {"op": "start_wave"},
         {"op": "step_ticks", "count": 1000},
@@ -391,13 +392,13 @@ def trigger_lure(locale, root):
         mode="v1",
     )
     assert all(reply["ok"] for reply in replies)
-    activations = [event for event in replies[2]["events"] if event["code"] == "lure_triggered"]
-    trap = replies[0]["result"]
+    activations = [event for event in replies[3]["events"] if event["code"] == "lure_triggered"]
+    trap = replies[1]["result"]
     assert activations and activations[0]["args"] == [trap["id"], trap["cell"], "bunny", 0, 20]
     # Captured for this exact command sequence; events must not change it.
     # Recaptured whenever current-rules state gains keys (injury, storage, milestones, sushi stock, laser pointer stock)
     # and when the RNG revision changes (revision 2), and for platform and catnip scent stock, and for trap scare state, and for kitten breeds, and when the lure moved off the guarded entrance tiles, and when V1 regular waves went to 135 percent budget. and when V1 became the lane rules, and when the library grew to 60 layouts.
-    previous_hash = "b8351b0ca2f25a71304b8a1ad0fce13d67e7dc3cd8dc1be62605d5d786d2eccf"
+    previous_hash = "d454a6adcf507c4439a1a7618b593d9ef80f6be7404dcfd480796a9b3152267d"
     actual = json.loads(record.read_text())["hash"]
     assert actual == previous_hash, actual
     replayed = subprocess.run(
