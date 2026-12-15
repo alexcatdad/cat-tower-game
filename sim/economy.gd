@@ -1,6 +1,7 @@
 extends RefCounted
 
 const Data = preload("res://definitions/economy.gd")
+const CombatData = preload("res://definitions/combat.gd")
 const TowerData = preload("res://definitions/tower.gd")
 const Board = preload("res://sim/board.gd")
 const RunState = preload("res://sim/state/run_state.gd")
@@ -91,7 +92,19 @@ static func enable_current_rules(s: RunState) -> void:
 	s.achievements.comfort_milestones = 0
 
 
+## The descending campaign supplies a counter even without a Toy Workshop.
+static func stock_boss_counter(s: RunState) -> void:
+	if (
+		s.ruleset.descending
+		and s.ruleset.laser_pointer
+		and s.wave == CombatData.V1_CHONKINATOR_WAVE
+		and s.consumables.get(Data.LASER_POINTER, 0) <= 0
+	):
+		s.consumables[Data.LASER_POINTER] = 1
+
+
 static func prepare(s: RunState) -> void:
+	stock_boss_counter(s)
 	if s.shop_wave != s.wave:
 		s.shop_wave = s.wave
 		s.rerolls = 0

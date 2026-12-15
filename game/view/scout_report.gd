@@ -8,6 +8,8 @@ const Combat = preload("res://definitions/combat.gd")
 const Economy = preload("res://definitions/economy.gd")
 const Board = preload("res://sim/board.gd")
 const RunState = preload("res://sim/state/run_state.gd")
+const Rulesets = preload("res://definitions/rulesets.gd")
+const BossState = preload("res://sim/state/boss_state.gd")
 const FloorState = preload("res://sim/state/floor_state.gd")
 
 signal guide_requested
@@ -113,6 +115,47 @@ static func cannon_pads(floor: FloorState) -> Array[int]:
 		if Board.covers_bed(floor, cell, "cannon"):
 			near.append(cell)
 	return near
+
+
+static func chonkinator_prep(s: RunState) -> String:
+	if s.ruleset.id != Rulesets.V1:
+		return ""
+	match s.wave:
+		8:
+			return "Chonkinator on wave 10. Guard the Nap Spot with a crewed defender."
+		9:
+			if s.consumables.get(Economy.LASER_POINTER, 0) <= 0:
+				return "Chonkinator on wave 10. A Laser Pointer will be supplied."
+			return "Chonkinator on wave 10. Keep your Laser Pointer ready."
+		10:
+			return "Chonkinator · Guard the bed. Use Laser Pointer when he’s in range."
+	return ""
+
+
+static func _chonkinator_in_range(s: RunState, boss: BossState) -> bool:
+	if boss.floor < 0 or boss.cell < 0:
+		return false
+	var floor := s.floors[boss.floor]
+	for post in floor.elements:
+		if post.cell >= 0 and post.kitten >= 0:
+			var reach := Board.weapon_range(post.kind, post.level)
+			if reach > 0 and Board.distance(post.cell, boss.cell, floor.width) <= reach:
+				return true
+	return false
+
+
+static func chonkinator_status(s: RunState, boss: BossState) -> String:
+	var status := "Chonkinator · %d stamina" % boss.hp
+	if boss.chase_left > 0:
+		status += " · Chasing the dot"
+	elif s.consumables.get(Economy.LASER_POINTER, 0) > 0:
+		if boss.occupying:
+			status += " · Tap Laser Pointer to stop the nap!"
+		elif _chonkinator_in_range(s, boss):
+			status += " · In range! Tap Laser Pointer, then Use"
+		else:
+			status += " · Save Laser Pointer for weapon range"
+	return status
 
 
 static func bed_guards(floor: FloorState, air_only := false) -> int:

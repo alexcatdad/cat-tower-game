@@ -311,6 +311,7 @@ func apply(c: Dictionary, replaying: bool = false, feedback: Variant = null) -> 
 			if s.phase != "CONCLAVE":
 				return "wrong_phase"
 			last_combat = null
+			Economy.stock_boss_counter(s)
 			Economy.crew_idle(s)
 			_phase("PREPARATION")
 			Combat.prepare(s, routes)

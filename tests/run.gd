@@ -683,10 +683,19 @@ func dustball() -> void:
 
 func v1_bosses() -> void:
 	var chase := Scenario.at_wave(CombatData.V1_CHONKINATOR_WAVE, Run.V1_RULES, 42, 2)
-	chase.s.consumables["laser_pointer"] = 1
+	check(
+		chase.s.consumables["laser_pointer"] == 1 and _preview(chase).get("stamina") == 1200,
+		"Wave ten Conclave gives one free Laser Pointer and previews 1,200 stamina"
+	)
 	chase.apply({"op": "start_wave"})
 	chase.apply({"op": "step_ticks", "count": 100})
-	chase.apply({"op": "use", "kind": "laser_pointer"})
+	check(
+		(
+			chase.apply({"op": "use", "kind": "laser_pointer"}).is_empty()
+			and chase.s.consumables["laser_pointer"] == 0
+		),
+		"The free Laser Pointer can be used once"
+	)
 	chase.apply({"op": "step_ticks", "count": CombatData.LASER_CHASE_TICKS + 20})
 	var replayed := Records.reconstruct(chase.record())
 	check(
@@ -697,6 +706,15 @@ func v1_bosses() -> void:
 			and replayed.state_hash() == chase.state_hash()
 		),
 		"A laser chase must replay exactly"
+	)
+	var old_checkpoint := Scenario.at_wave(CombatData.V1_CHONKINATOR_WAVE, Run.V1_RULES, 42, 2)
+	old_checkpoint.s.consumables["laser_pointer"] = 0
+	check(
+		(
+			old_checkpoint.apply({"op": "start_wave"}).is_empty()
+			and old_checkpoint.s.consumables["laser_pointer"] == 1
+		),
+		"A Conclave checkpoint without a Laser Pointer receives one when the wave starts"
 	)
 	var game := Scenario.at_wave(CombatData.V1_CHONKINATOR_WAVE, Run.V1_RULES, 42, 2)
 	check(_preview(game).get("boss") == "Chonkinator", "Wave ten preview must announce Chonkinator")

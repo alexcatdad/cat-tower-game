@@ -171,7 +171,7 @@ static func difficulty_scaling() -> void:
 	# Wave 4's regular budget is 19 + 3 * 4 = 31 before the prestige percent, then V1's 135 percent
 	# (31 * 135 / 100 = 41, and the same for each prestige step: 34 -> 45, 37 -> 49, ...).
 	var expected := {0: 41, 1: 45, 2: 49, 3: 54, 4: 58, 5: 62, 6: 62, 9: 62}
-	var boss := {0: 1620, 1: 1782, 2: 1944, 5: 2430, 8: 2430}
+	var boss := {0: 1200, 1: 1320, 2: 1440, 5: 1800, 8: 1800}
 	var vacuum := {0: 2200, 1: 2420, 5: 3300, 7: 3300}
 	for generation: int in expected:
 		var game := _tower(SEED, generation)

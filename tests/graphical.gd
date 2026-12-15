@@ -233,6 +233,10 @@ static func combat_items() -> void:
 	var hud := Hud.new()
 	hud.bind(session)
 	var order := hud._wave_items.duplicate()
+	check(
+		Hud._battle_item_priority(true, true)[0] == EconomyData.LASER_POINTER,
+		"the phone shelf puts the laser first"
+	)
 	check(order.has("comfort"), "the comfort slot stays visible at full comfort")
 	check(_button(hud, "use Comfort (1 held)") == null, "full comfort cannot be refilled")
 	var power := _button(hud, "use Power (4 held)")
@@ -270,6 +274,17 @@ static func combat_items() -> void:
 	check(str(session.submit({"op": "step_ticks", "count": 261}).error).is_empty(), "expire Power")
 	hud._refresh_clocks(s)
 	check(hud._clocks.has("power") and not hud._clocks["power"].visible, "expired timer hides")
+	hud._rebuild()
+	var laser := _button(hud, "use Laser Pointer (1 held)")
+	check(laser != null, "Laser Pointer is actionable while Chonkinator is on the board")
+	if laser != null:
+		laser.pressed.emit()
+		var confirm := _button(hud, "Use")
+		check(confirm != null and not confirm.disabled, "Laser Pointer has an enabled Use action")
+		if confirm != null and not confirm.disabled:
+			confirm.pressed.emit()
+		check(s.consumables.laser_pointer == 0, "Laser Pointer spends one charge")
+		check(s.combat.boss.chase_left > 0, "Chonkinator starts chasing the dot")
 	hud.free()
 
 
@@ -700,6 +715,10 @@ static func scout_report() -> void:
 		check(report.contains(marker), "scouting level %d" % level)
 		if level == 0:
 			check(not report.contains("Wind-up mouse"), "general advice keeps the wave hidden")
+	for wave: int in [8, 9, 10]:
+		var prep := Scout.chonkinator_prep(Scenario.at_wave(wave, Run.V1_RULES).s)
+		check(prep.contains("Chonkinator"), "wave %d warns of Chonkinator" % wave)
+		check(prep.length() <= 72, "the wave %d warning fits the phone HUD" % wave)
 	for wave: int in [10, 25]:
 		var boss := Session.new(Scenario.at_wave(wave, Run.V1_RULES))
 		var counter := "Laser Pointer" if wave == 10 else "Unplug"

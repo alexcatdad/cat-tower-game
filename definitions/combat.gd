@@ -373,7 +373,7 @@ const V1_CRAWLER_DEBUT := 21
 # there with the floors above dormant, draws this percent of its regular enemy budget.
 const V1_FRESH_FLOOR_BUDGET_PERCENT := 68
 const FRESH_FLOOR_RAMP_WAVES := 3
-const V1_CHONKINATOR_STAMINA := 1620
+const V1_CHONKINATOR_STAMINA := 1200
 const VACUUM_STAMINA := 5700
 ## The lane rules' Vacuum: the floors hold fewer weapons (pads), so the finale needs less stamina.
 const LANES_VACUUM_STAMINA := 2200

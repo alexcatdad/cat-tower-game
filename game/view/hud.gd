@@ -572,6 +572,7 @@ func _process(delta: float) -> void:
 		if s.ruleset.descending and not s.stored_levels.is_empty():
 			status = "Floor %d clear! Defenders packed for free" % s.floors.size()
 	if session.phase() == "CONCLAVE" and view == "wave":
+		var prep := ScoutReport.chonkinator_prep(s)
 		var moving: bool = selected != null and using.get("op") == "relocate"
 		if Board.weapon_range(selected.kind if moving else picked, 0) > 0:
 			status = "Gold rings cover the bed"
@@ -587,6 +588,8 @@ func _process(delta: float) -> void:
 			status = "Arrow Rug · Pick a tile, then aim"
 		elif not picked.is_empty():
 			status = "Place %s on a lit tile" % _name(picked)
+		elif not prep.is_empty():
+			status = prep
 		elif session.run.preview.has("boss"):
 			status = _boss_hint
 		elif s.wave == 1:
@@ -605,11 +608,7 @@ func _process(delta: float) -> void:
 		if boss.stage == "cord_exposed":
 			status = "Cord exposed! Unplug the Vacuum"
 		elif boss.kind == "boss":
-			status = "Chonkinator · %d stamina" % boss.hp
-			if boss.chase_left > 0:
-				status += " · Chasing the dot"
-			elif s.consumables.get("laser_pointer", 0) > 0:
-				status += " · Use the laser!"
+			status = ScoutReport.chonkinator_status(s, boss)
 		elif boss.is_vacuum():
 			status = "Vacuum · %s · %d stamina" % [boss.stage.capitalize(), boss.hp]
 			if boss.hp <= 0:
@@ -626,7 +625,7 @@ func _process(delta: float) -> void:
 						status = "Charging · Your crew fires more slowly"
 					"suction":
 						status = "Suction · Watch your nap comfort!"
-		if boss.hp > 0 and ItemCard.refresh_power(s):
+		if boss.kind != "boss" and boss.hp > 0 and ItemCard.refresh_power(s):
 			status = "Power fading · Tap Power to refresh!"
 	if coaching and view == "wave" and s.wave == 1 and session.phase() == "COMBAT":
 		status = "Kittens fire automatically  ·  Watch comfort"
@@ -1138,6 +1137,12 @@ func _tile(
 	return button
 
 
+static func _battle_item_priority(phone: bool, laser_wave: bool) -> Array[String]:
+	if phone and laser_wave:
+		return [EconomyData.LASER_POINTER, "power", "comfort"]
+	return ["power", EconomyData.LASER_POINTER, "comfort"]
+
+
 ## Keep one position for each item throughout combat, even while a pointer is busy,
 ## comfort is full, or the last treat is still working.
 func _battle_items(tray: Control, s: RunState) -> void:
@@ -1145,14 +1150,13 @@ func _battle_items(tray: Control, s: RunState) -> void:
 	for action: Dictionary in _actions:
 		if action.op == "use":
 			offered[action.kind] = action
-	var priority := ["power", "laser_pointer", "comfort"]
-	for kind: String in priority + EconomyData.CONSUMABLES.keys():
+	var laser_wave: bool = session.run.preview.get("boss") == "Chonkinator"
+	for kind: String in (
+		_battle_item_priority(portrait, laser_wave) + EconomyData.CONSUMABLES.keys()
+	):
 		if _wave_items.has(kind):
 			continue
-		var instant: bool = (
-			kind == "comfort"
-			or (kind == "laser_pointer" and session.run.preview.get("boss") == "Chonkinator")
-		)
+		var instant: bool = kind == "comfort" or (kind == EconomyData.LASER_POINTER and laser_wave)
 		if (
 			offered.has(kind)
 			or (instant and s.consumables.get(kind, 0) > 0)
