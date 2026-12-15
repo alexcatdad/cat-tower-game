@@ -29,7 +29,7 @@ const PORTRAIT_SIZE := Vector2i(430, 940)
 ## Touch targets: Apple asks for 44 points, Android 48; list rows get a little more.
 const TOUCH_MIN := 48.0
 const PHONE_PANEL := 0.19
-const PHONE_TOP := 174.0
+const PHONE_TOP := 228.0
 const ResPath = preload("res://game/view/res_path.gd")
 const ItemCard = preload("res://game/view/item_card.gd")
 const Presentation = preload("res://tools/presentation.gd")
@@ -69,11 +69,11 @@ const TIPS := {
 	"reroll": "Pay fish to replace every offer in the shop.",
 	"expand_storage": "Spend scrap for more storage slots.",
 	"pause": "Freeze the wave. Resume carries on from the same moment.",
+	"new_run": "Start over on this tower or try a new one.",
 	"resume": "Carry on with the paused wave.",
 	"unplug": "Unplug the Vacuum now that its cord is showing.",
 	"challenge": "Add an optional boss to the next wave for extra fish.",
 	"challenge_dustball": "Add the Great Dustball to the next wave for extra fish.",
-	"new_run": "Start a fresh run. The current one is replaced.",
 	"save": "Save the run now.",
 }
 ## The stations' full names, so a station never reads like a weapon of the same short id.
@@ -306,7 +306,7 @@ func insets() -> Vector2:
 
 func top_height() -> float:
 	if _wide_phone:
-		return 128.0 + safe.x
+		return 182.0 + safe.x
 	return (PHONE_TOP if portrait else 74.0) + safe.x
 
 
@@ -354,7 +354,7 @@ func fit_window() -> void:
 			else Vector2(size.x - 330 - VIEWS_WIDTH - 12, 70)
 		)
 	)
-	_wide_phone = portrait and size.x - safe.z - safe.w >= 630.0
+	_wide_phone = portrait and size.x - safe.z - safe.w >= 740.0
 	_title.tooltip_text = "" if portrait else _title.accessibility_description
 	_counters.fit(portrait)
 	_status.add_theme_font_size_override("font_size", 16 if portrait else 21)
@@ -370,14 +370,14 @@ func fit_window() -> void:
 	)
 	_title.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
 	_title.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	_title.offset_top = (118.0 if portrait else 12.0) + safe.x
+	_title.offset_top = (172.0 if portrait else 12.0) + safe.x
 	_title.custom_minimum_size.x = minf(size.x - safe.z - safe.w - 24, 408 if portrait else 510)
 	_title.offset_left = -_title.custom_minimum_size.x * 0.5
 	_title.offset_right = -_title.offset_left
 	if _wide_phone:
-		_title.offset_top = 62.0 + safe.x
+		_title.offset_top = 116.0 + safe.x
 		_title.offset_left = 8.0 + safe.z - size.x * 0.5
-		_title.offset_right = size.x * 0.5 - safe.w - 216.0
+		_title.offset_right = size.x * 0.5 - safe.w - 318.0
 	_title.offset_bottom = _title.offset_top
 	# The hotbar sits at the bottom centre (across a phone); the pop-up stands on it.
 	_hotbar.set_anchors_and_offsets_preset(
@@ -946,8 +946,6 @@ func _rebuild() -> void:
 		added.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		added.custom_minimum_size = Vector2.ONE * TOUCH_MIN if portrait else Vector2(0, 32)
 		Plush.speed_key(added, speed == session.speed, portrait)
-	# Starting over sits below everything else, well away from the shop's reroll, so a click
-	# aimed at one never lands on the other.
 	if session.phase() in ["FAILURE", "VICTORY"]:
 		_button(_row(), "new run", new_run_requested.emit, false, "new_run")
 	var has_rows := false

@@ -15,3 +15,7 @@ Godot 4.7.2 passed all 17 checks in `just verify 2`. Across seeds 1–24, balanc
 ## First-floor tutorial
 
 Godot 4.7.2 passed all 17 checks in `just verify 2`. Graphical tests cover skipping, opening Shop, placing the first crewed Cannon, starting combat and guidance through wave 6.
+
+## Browser caching and restart
+
+Godot 4.7.2 passed all 17 checks in `just verify 2`. Local browser requests showed no pack or WebAssembly download on repeat loads. Updating only the pack fetched that pack and reused WebAssembly. A 390 × 844 browser session exercised Cancel, Retry this tower and New tower with mute enabled.

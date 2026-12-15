@@ -42,10 +42,14 @@ var sfx := Sfx.new()
 var room := Backdrop.new()
 var tower := TowerView.new()
 static var _rearranged := false
-static var _guide_new_run := false
+static var _show_restart_intro := false
+static var _restart_speed := 1
 var story := Story.new()
 var passage := preload("res://game/view/floor_passage.gd").new()
 var sound := Button.new()
+var _restart_button := Button.new()
+var _restart_dialog := preload("res://game/view/restart_dialog.gd").new()
+var _resume_after_restart := false
 var context_button := Button.new()
 var scout := ScoutReport.new()
 var consent_card: ConsentCard
@@ -104,6 +108,8 @@ func _ready() -> void:
 		)
 		session.run.preview = Run.Combat.preview(session.run.s)
 	session.live = true
+	if _show_restart_intro:
+		session.submit({"op": "set_speed", "speed": _restart_speed})
 	RenderingServer.set_default_clear_color(Color(0.17, 0.11, 0.13))
 	room.bind(session)
 	add_child(room)
@@ -157,9 +163,16 @@ func _ready() -> void:
 	context_button.pressed.connect(_show_context)
 	context_button.hide()
 	overlay.add_child(context_button)
+	_restart_button.theme = sound.theme
+	_restart_button.text = "Restart"
+	_restart_button.custom_minimum_size = Vector2(90, 48)
+	_restart_button.pressed.connect(_confirm_restart)
+	overlay.add_child(_restart_button)
 	scout.guide_requested.connect(_guide)
 	scout.theme = sound.theme
 	overlay.add_child(scout)
+	add_child(_restart_dialog)
+	_restart_dialog.chosen.connect(_restart_choice)
 	sfx.mute_changed.connect(_sound_label)
 	_sound_label(sfx.muted)
 	_seed = session.view().seed
@@ -167,13 +180,12 @@ func _ready() -> void:
 	hud.use_picked.connect(_on_use_picked)
 	hud.view_requested.connect(show_view)
 	hud.replied.connect(_log_command)
+	hud.new_run_requested.connect(_confirm_restart)
 	hud.item_picked.connect(func(kind: String) -> void: _log_ui("pick_item", kind))
 	hud.use_picked.connect(
 		func(kind: String, _f: int, _c: Array[int]) -> void: _log_ui("pick_use", kind)
 	)
 	hud.view_requested.connect(func(view: String) -> void: _log_ui("view", view))
-	hud.new_run_requested.connect(func() -> void: _log_ui("new_run"))
-	hud.new_run_requested.connect(_story_choice.bind("fresh"))
 	board.cell_tapped.connect(_on_cell_tapped)
 	board.lot_tapped.connect(_on_slot_tapped)
 	stations.slot_tapped.connect(_on_slot_tapped)
@@ -183,16 +195,14 @@ func _ready() -> void:
 	_fit()
 	story.visibility_changed.connect(_fit)
 	if (
-		(fresh or _rearranged)
+		(fresh or _rearranged or _show_restart_intro)
 		and not _autoplay
 		and _shot_path.is_empty()
 		and _review_env("CAT_TOWER_UI").is_empty()
 	):
 		_rearranged = false
 		story.present(session)
-	elif _guide_new_run:
-		_guide()
-	_guide_new_run = false
+	_show_restart_intro = false
 	_start_telemetry()
 	# Review aid: CAT_TOWER_COMMANDS is a JSON array of commands sent before the first frame.
 	# Review aid: CAT_TOWER_GRANT=kind,kind puts one of each in storage, so they can be placed.
@@ -411,11 +421,14 @@ func _fit() -> void:
 		rig.reset_view()
 		_fitted_bounds = bounds
 	var size := get_viewport().get_visible_rect().size
-	var sound_y := 62 + hud.safe.x if hud.portrait else size.y - 66 - hud.safe.y
+	var sound_y := 116 + hud.safe.x if hud.portrait else size.y - 66 - hud.safe.y
 	if story.visible:
 		sound_y = 8 + hud.safe.x
 	sound.position = Vector2(size.x - 106 - hud.safe.w, sound_y)
 	context_button.position = sound.position - (Vector2(104, 0) if hud.portrait else Vector2(0, 56))
+	_restart_button.position = (
+		sound.position - (Vector2(202, 0) if hud.portrait else Vector2(0, 112))
+	)
 	_update_corner_controls(is_instance_valid(hud.inspector.inspection))
 	var cover := hud.insets()
 	var top := hud.top_height()
@@ -424,7 +437,7 @@ func _fit() -> void:
 	var choosing := _view == "wave" and session.phase() == "FLOOR_CHOICE"
 	if choosing:
 		cover = Vector2(hud.safe.w, (26.0 if hud.portrait else 72.0) + hud.safe.y)
-		top = (248.0 if hud.portrait else 167.0) + hud.safe.x
+		top = (302.0 if hud.portrait else 167.0) + hud.safe.x
 	var left := hud.safe.z
 	if not hud.portrait and hud._popup.visible:
 		left += Hud.PANEL_WIDTH + 24.0
@@ -449,6 +462,7 @@ func _fit() -> void:
 
 func _update_corner_controls(inspecting: bool) -> void:
 	sound.visible = not inspecting
+	_restart_button.visible = not inspecting and not story.visible and not scout.visible
 	context_button.visible = (
 		not inspecting
 		and not story.visible
@@ -571,6 +585,30 @@ func _sound_label(muted: bool) -> void:
 	sound.text = "Unmute" if muted else "Mute"
 
 
+func _confirm_restart() -> void:
+	_resume_after_restart = session.phase() == "COMBAT"
+	if _resume_after_restart:
+		session.submit({"op": "pause"})
+	hud.set_process_input(false)
+	_restart_dialog.present()
+
+
+func _restart_choice(action: String) -> void:
+	hud.set_process_input(true)
+	if action == "cancel":
+		_cancel_restart()
+	else:
+		_story_choice(action)
+
+
+func _cancel_restart() -> void:
+	if _resume_after_restart:
+		session.submit({"op": "resume"})
+	_resume_after_restart = false
+	if _restart_button.visible:
+		_restart_button.grab_focus()
+
+
 func _story_choice(action: String) -> void:
 	if action == "play":
 		if session.view().wave == 1 and session.view().prestige_generation == 0:
@@ -585,15 +623,19 @@ func _story_choice(action: String) -> void:
 	if action != "human_prestige":
 		var seed_value := session.view().seed
 		if action == "fresh":
-			seed_value = randi_range(1, Session.MAX_SEED)
+			seed_value = randi_range(1, Session.MAX_SEED - 1)
+			if seed_value >= session.view().seed:
+				seed_value += 1
 		command = {"op": "new_run", "seed": seed_value}
 	var reply := session.submit(command)
 	if not str(reply.error).is_empty():
+		_cancel_restart()
 		story.hide()
 		hud.toast("Could not save the new tower. Check your storage.")
 		return
 	_log_ui(action)
-	_guide_new_run = action == "fresh"
+	_show_restart_intro = action in ["retry", "fresh"]
+	_restart_speed = session.speed
 	_rearranged = action == "human_prestige"
 	get_tree().reload_current_scene.call_deferred()
 
@@ -667,7 +709,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event.is_action_pressed("ui_cancel"):
 			scout.hide()
 		return
-	if story.visible or is_instance_valid(consent_card):
+	if story.visible or is_instance_valid(consent_card) or _restart_dialog.visible:
 		return
 	_touch_gesture(event)
 	if event is InputEventMouseButton:

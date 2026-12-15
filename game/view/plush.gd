@@ -335,6 +335,7 @@ static func button_theme() -> Theme:
 	# The kit frames are cream felt, so the text is dark; the flat fallback is dark.
 	var ink := Color(0.22, 0.14, 0.30) if framed else Color.WHITE
 	built.set_color("font_color", "Button", ink)
+	built.set_color("font_focus_color", "Button", ink)
 	built.set_color("font_hover_color", "Button", ink)
 	built.set_color("font_pressed_color", "Button", ink)
 	built.set_color("font_disabled_color", "Button", Color(ink, 0.5))

@@ -79,6 +79,7 @@ package-web:
     mkdir -p build/web
     touch build/.gdignore
     godot --headless --path . --export-release "Web" build/web/index.html
+    python3 tools/cache_web_assets.py build/web/index.html
 
 # Export, sign with the hardened runtime, notarize and staple the macOS build into
 # build/release/CatTower-<version>.zip. The identity and notary profile come from the environment
