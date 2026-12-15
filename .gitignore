@@ -1,0 +1,8 @@
+.DS_Store
+.cat-tower/
+.godot/
+session-progress/
+docs/CAT_TOWER_SPEC.md
+__pycache__/
+art/experiments/
+build/

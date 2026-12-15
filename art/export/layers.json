@@ -1,0 +1,429 @@
+[
+ {
+  "file": "backdrop_light",
+  "path": "art/export/backdrop/backdrop/backdrop_light@2x.png",
+  "kind": "backdrop",
+  "parallax": 0.3,
+  "size_px": [
+   2160,
+   1440
+  ],
+  "frame_offset_px": [
+   180,
+   120
+  ],
+  "screen_frame_px": [
+   1800,
+   1200
+  ],
+  "opaque": false,
+  "procedural": true,
+  "note": "semi-transparent light overlay drawn in code; same origin as the other layers"
+ },
+ {
+  "file": "backdrop_day",
+  "path": "art/export/backdrop/backdrop/backdrop_day@2x.png",
+  "kind": "backdrop",
+  "parallax": 0.3,
+  "size_px": [
+   2160,
+   1440
+  ],
+  "frame_offset_px": [
+   180,
+   120
+  ],
+  "screen_frame_px": [
+   1800,
+   1200
+  ],
+  "opaque": false,
+  "procedural": true,
+  "note": "semi-transparent light overlay drawn in code; same origin as the other layers"
+ },
+ {
+  "file": "backdrop_evening",
+  "path": "art/export/backdrop/backdrop/backdrop_evening@2x.png",
+  "kind": "backdrop",
+  "parallax": 0.3,
+  "size_px": [
+   2160,
+   1440
+  ],
+  "frame_offset_px": [
+   180,
+   120
+  ],
+  "screen_frame_px": [
+   1800,
+   1200
+  ],
+  "opaque": false,
+  "procedural": true,
+  "note": "semi-transparent light overlay drawn in code; same origin as the other layers"
+ },
+ {
+  "file": "backdrop_boss",
+  "path": "art/export/backdrop/backdrop/backdrop_boss@2x.png",
+  "kind": "backdrop",
+  "parallax": 0.3,
+  "size_px": [
+   2160,
+   1440
+  ],
+  "frame_offset_px": [
+   180,
+   120
+  ],
+  "screen_frame_px": [
+   1800,
+   1200
+  ],
+  "opaque": false,
+  "procedural": true,
+  "note": "semi-transparent light overlay drawn in code; same origin as the other layers"
+ },
+ {
+  "file": "backdrop_victory",
+  "path": "art/export/backdrop/backdrop/backdrop_victory@2x.png",
+  "kind": "backdrop",
+  "parallax": 0.3,
+  "size_px": [
+   2160,
+   1440
+  ],
+  "frame_offset_px": [
+   180,
+   120
+  ],
+  "screen_frame_px": [
+   1800,
+   1200
+  ],
+  "opaque": false,
+  "procedural": true,
+  "note": "semi-transparent light overlay drawn in code; same origin as the other layers"
+ },
+ {
+  "file": "backdrop_wall",
+  "path": "art/export/backdrop/backdrop/backdrop_wall@2x.png",
+  "kind": "backdrop",
+  "parallax": 0.1,
+  "size_px": [
+   2160,
+   1440
+  ],
+  "frame_offset_px": [
+   180,
+   120
+  ],
+  "screen_frame_px": [
+   1800,
+   1200
+  ],
+  "opaque": true,
+  "note": "one image pixel = one logical backdrop point; the screen frame starts at frame_offset_px; layers share the top-left origin"
+ },
+ {
+  "file": "backdrop_furniture",
+  "path": "art/export/backdrop/backdrop/backdrop_furniture@2x.png",
+  "kind": "backdrop",
+  "parallax": 0.3,
+  "size_px": [
+   2160,
+   1440
+  ],
+  "frame_offset_px": [
+   180,
+   120
+  ],
+  "screen_frame_px": [
+   1800,
+   1200
+  ],
+  "opaque": false,
+  "note": "one image pixel = one logical backdrop point; the screen frame starts at frame_offset_px; layers share the top-left origin"
+ },
+ {
+  "file": "backdrop_rug",
+  "path": "art/export/backdrop/backdrop/backdrop_rug@2x.png",
+  "kind": "backdrop",
+  "parallax": 0.3,
+  "size_px": [
+   2160,
+   1440
+  ],
+  "frame_offset_px": [
+   180,
+   120
+  ],
+  "screen_frame_px": [
+   1800,
+   1200
+  ],
+  "opaque": false,
+  "note": "one image pixel = one logical backdrop point; the screen frame starts at frame_offset_px; layers share the top-left origin"
+ },
+ {
+  "file": "backdrop_foreground",
+  "path": "art/export/backdrop/backdrop/backdrop_foreground@2x.png",
+  "kind": "backdrop",
+  "parallax": 1.2,
+  "size_px": [
+   2376,
+   1584
+  ],
+  "frame_offset_px": [
+   288,
+   192
+  ],
+  "screen_frame_px": [
+   1800,
+   1200
+  ],
+  "opaque": false,
+  "note": "one image pixel = one logical backdrop point; the screen frame starts at frame_offset_px; layers share the top-left origin"
+ },
+ {
+  "file": "backdrop_vacuum_extras",
+  "path": "art/export/backdrop/backdrop/backdrop_vacuum_extras@2x.png",
+  "kind": "backdrop",
+  "parallax": 0.3,
+  "size_px": [
+   2160,
+   1440
+  ],
+  "frame_offset_px": [
+   180,
+   120
+  ],
+  "screen_frame_px": [
+   1800,
+   1200
+  ],
+  "opaque": false,
+  "note": "one image pixel = one logical backdrop point; the screen frame starts at frame_offset_px; layers share the top-left origin"
+ },
+ {
+  "file": "tower_rear",
+  "path": "art/export/tiles/tower/tower_rear@2x.png",
+  "kind": "tower",
+  "size_px": [
+   2048,
+   3052
+  ],
+  "anchor_px": [
+   1024,
+   3044
+  ],
+  "parallax": 0.8,
+  "note": "cropped to its subject, 1024 logical points wide at 1x; anchor is bottom-centre of the base"
+ },
+ {
+  "file": "tower_slice_floor",
+  "path": "art/export/tiles/tower/tower_slice_floor@2x.png",
+  "kind": "tower",
+  "size_px": [
+   2048,
+   1335
+  ],
+  "anchor_px": [
+   1024,
+   1327
+  ],
+  "parallax": 1.0,
+  "note": "cropped to its subject, 1024 logical points wide at 1x; anchor is bottom-centre of the base"
+ },
+ {
+  "file": "tower_slice_base",
+  "path": "art/export/tiles/tower/tower_slice_base@2x.png",
+  "kind": "tower",
+  "size_px": [
+   2048,
+   2812
+  ],
+  "anchor_px": [
+   1024,
+   2804
+  ],
+  "parallax": 1.0,
+  "note": "cropped to its subject, 1024 logical points wide at 1x; anchor is bottom-centre of the base"
+ },
+ {
+  "file": "tower_floors_1",
+  "path": "art/export/tiles/tower/tower_floors_1@2x.png",
+  "kind": "tower",
+  "size_px": [
+   2048,
+   1185
+  ],
+  "anchor_px": [
+   1024,
+   1177
+  ],
+  "parallax": 1.0,
+  "note": "cropped to its subject, 1024 logical points wide at 1x; anchor is bottom-centre of the base"
+ },
+ {
+  "file": "tower_floors_2",
+  "path": "art/export/tiles/tower/tower_floors_2@2x.png",
+  "kind": "tower",
+  "size_px": [
+   2048,
+   1609
+  ],
+  "anchor_px": [
+   1024,
+   1601
+  ],
+  "parallax": 1.0,
+  "note": "cropped to its subject, 1024 logical points wide at 1x; anchor is bottom-centre of the base"
+ },
+ {
+  "file": "tower_floors_3",
+  "path": "art/export/tiles/tower/tower_floors_3@2x.png",
+  "kind": "tower",
+  "size_px": [
+   2048,
+   2215
+  ],
+  "anchor_px": [
+   1024,
+   2207
+  ],
+  "parallax": 1.0,
+  "note": "cropped to its subject, 1024 logical points wide at 1x; anchor is bottom-centre of the base"
+ },
+ {
+  "file": "tower_floors_4",
+  "path": "art/export/tiles/tower/tower_floors_4@2x.png",
+  "kind": "tower",
+  "size_px": [
+   2048,
+   2713
+  ],
+  "anchor_px": [
+   1024,
+   2705
+  ],
+  "parallax": 1.0,
+  "note": "cropped to its subject, 1024 logical points wide at 1x; anchor is bottom-centre of the base"
+ },
+ {
+  "file": "tower_floors_5",
+  "path": "art/export/tiles/tower/tower_floors_5@2x.png",
+  "kind": "tower",
+  "size_px": [
+   2048,
+   3142
+  ],
+  "anchor_px": [
+   1024,
+   3134
+  ],
+  "parallax": 1.0,
+  "note": "cropped to its subject, 1024 logical points wide at 1x; anchor is bottom-centre of the base"
+ },
+ {
+  "file": "towerbg_wall",
+  "path": "art/export/backdrop/backdrop/towerbg_wall@2x.png",
+  "kind": "backdrop",
+  "parallax": 0.1,
+  "size_px": [
+   1440,
+   2160
+  ],
+  "frame_offset_px": [
+   120,
+   180
+  ],
+  "screen_frame_px": [
+   1200,
+   1800
+  ],
+  "opaque": true,
+  "view": "tower",
+  "note": "Tower-view (portrait) living-room backdrop layer; same origin convention as the floor-view layers, 1 px = 1 logical point"
+ },
+ {
+  "file": "towerbg_furniture",
+  "path": "art/export/backdrop/backdrop/towerbg_furniture@2x.png",
+  "kind": "backdrop",
+  "parallax": 0.3,
+  "size_px": [
+   1440,
+   2160
+  ],
+  "frame_offset_px": [
+   120,
+   180
+  ],
+  "screen_frame_px": [
+   1200,
+   1800
+  ],
+  "opaque": false,
+  "view": "tower",
+  "note": "Tower-view (portrait) living-room backdrop layer; same origin convention as the floor-view layers, 1 px = 1 logical point"
+ },
+ {
+  "file": "towerbg_foreground",
+  "path": "art/export/backdrop/backdrop/towerbg_foreground@2x.png",
+  "kind": "backdrop",
+  "parallax": 1.2,
+  "size_px": [
+   1584,
+   2376
+  ],
+  "frame_offset_px": [
+   192,
+   288
+  ],
+  "screen_frame_px": [
+   1200,
+   1800
+  ],
+  "opaque": false,
+  "view": "tower",
+  "note": "Tower-view (portrait) living-room backdrop layer; same origin convention as the floor-view layers, 1 px = 1 logical point"
+ },
+ {
+  "file": "floorbg_floor",
+  "path": "art/export/backdrop/backdrop/floorbg_floor@2x.png",
+  "kind": "floor",
+  "parallax": 1.0,
+  "size_px": [
+   6400,
+   3600
+  ],
+  "px_per_logical_point": 2,
+  "board_origin_px": [
+   2944,
+   1288
+  ],
+  "grid_cells": [
+   11,
+   7
+  ],
+  "grid_corners_px": {
+   "top": [
+    2944,
+    1224
+   ],
+   "right": [
+    4352,
+    1928
+   ],
+   "bottom": [
+    3456,
+    2376
+   ],
+   "left": [
+    2048,
+    1672
+   ]
+  },
+  "opaque": false,
+  "note": "Rug and boards projected with the exact 2:1 iso transform; the four corners are the 11 x 7 rhombus in image pixels, board_origin_px is the centre of cell (0,0). One logical point = 2 image pixels. Sits above backdrop_wall and furniture, below the board tiles; full-bleed floor plane 6400x3600 (3200x1800 logical): wood and rug opaque everywhere, faded only over the top 220 logical points."
+ }
+]

@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://crwh540ogepyd"
+
+[deps]
+
+files=["res://locale/cli.en.translation", "res://locale/cli.ro.translation"]
+
+source_file="res://locale/cli.csv"
+dest_files=["res://locale/cli.en.translation", "res://locale/cli.ro.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true

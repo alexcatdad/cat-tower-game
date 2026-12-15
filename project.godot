@@ -1,0 +1,33 @@
+config_version=5
+
+[application]
+
+config/name="Cat Tower"
+run/main_scene="res://game/view/main.tscn"
+config/features=PackedStringArray("4.7", "GL Compatibility")
+boot_splash/bg_color=Color(0.988, 0.753, 0.529, 1)
+boot_splash/image="res://art/brand/splash.png"
+boot_splash/fullsize=true
+config/icon="res://art/brand/icon.png"
+
+[cat_tower]
+
+
+[debug]
+
+gdscript/warnings/untyped_declaration=2
+gdscript/warnings/unsafe_property_access=2
+gdscript/warnings/unsafe_method_access=2
+gdscript/warnings/unsafe_cast=2
+gdscript/warnings/unsafe_call_argument=2
+
+file_logging/enable_file_logging.pc=false
+
+[editor_plugins]
+
+enabled=PackedStringArray("res://tools/export_sources/plugin.cfg")
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+textures/vram_compression/import_etc2_astc=true

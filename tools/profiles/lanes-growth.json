@@ -1,0 +1,5 @@
+{
+ "description": "Leave V1 tuning intact and extend the campaign to measure where a strategy stops surviving.",
+ "sweep": {"modes": ["v1"], "strategies": ["balanced"], "seeds": [1], "repeat": true, "command_limit": 100000},
+ "definitions": {"combat.V1_FINAL_WAVE": 500}
+}

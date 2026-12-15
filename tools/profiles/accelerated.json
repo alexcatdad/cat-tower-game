@@ -1,0 +1,21 @@
+{
+ "description": "A favourable 500-wave, 100-floor endurance campaign played twice by the idle player: one-tile strides, one-comfort leaks and a budget of one per regular wave, so every wave resolves fast and the boss climbs all 100 floors. Exercises every wave, floor choice and the full boss climb through the public simulator. Replaces tools/extreme_tuning.py --profile accelerated.",
+ "sweep": {"modes": ["endurance"], "strategies": ["idle"], "seeds": [42], "repeat": true},
+ "definitions": {
+  "combat.ENDURANCE_FINAL_WAVE": 500,
+  "combat.ENDURANCE_BOSS_STAMINA": 100,
+  "combat.BOSS_STAGE_TICKS": 8,
+  "combat.NAP_DRAIN": 100,
+  "combat.SPAWN_WINDOW": 8,
+  "combat.WAVE_BUDGET_BASE": 1,
+  "combat.WAVE_BUDGET_PER_WAVE": 0,
+  "combat.ENEMIES": {"*": {"stride": 1, "leak": 1}}
+ },
+ "expect": [
+  {
+   "name": "the idle tower wins all 500 waves on 100 floors, each regular wave leaks its one enemy, and the boss climbs every floor",
+   "summary": {"outcome": "VICTORY", "waves": 500, "total_waves": 500, "floors": 100,
+    "leaks": 499, "kills": 1, "last_wave_ticks": 801}
+  }
+ ]
+}

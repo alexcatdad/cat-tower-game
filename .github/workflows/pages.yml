@@ -1,0 +1,68 @@
+name: Test and publish Cat Tower
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      GODOT_RELEASE: https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Prepare Godot and just
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl -fsSL --retry 3 "$GODOT_RELEASE/Godot_v4.7.2-stable_linux.x86_64.zip" -o godot.zip
+          echo 'cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  godot.zip' | sha256sum -c -
+          unzip -q godot.zip
+          mkdir bin
+          mv Godot_v4.7.2-stable_linux.x86_64 bin/godot
+          curl -fsSL --retry 3 https://github.com/casey/just/releases/download/1.59.0/just-1.59.0-x86_64-unknown-linux-musl.tar.gz -o just.tgz
+          echo '409044617b6f06517c1035e55ca38c8c856ff8b650e41bc2aa1ef82d5903a23e  just.tgz' | sha256sum -c -
+          tar -xzf just.tgz -C bin just
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - run: just verify 4
+      - name: Export browser game
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        run: |
+          curl -fsSL --retry 3 "$GODOT_RELEASE/Godot_v4.7.2-stable_export_templates.tpz" -o "$RUNNER_TEMP/templates.tpz"
+          echo "f298490b8d44d934be425a5a65a51bf15f422428b229a06a6e11d9ffea248011  $RUNNER_TEMP/templates.tpz" | sha256sum -c -
+          unzip -j "$RUNNER_TEMP/templates.tpz" templates/web_nothreads_release.zip -d "$HOME/.local/share/godot/export_templates/4.7.2.stable"
+          trap 'tail -80 "$RUNNER_TEMP/export.log"' ERR
+          just package-web > "$RUNNER_TEMP/export.log" 2>&1
+          for file in index.html index.js index.pck index.wasm splash.css splash-portrait.webp; do
+            test -s "build/web/$file"
+          done
+          for file in LICENSE.txt COPYRIGHT.txt; do
+            curl -fsSL --retry 3 "https://raw.githubusercontent.com/godotengine/godot/4.7.2-stable/$file" -o "build/web/GODOT_$file"
+          done
+          cp art/brand/OFL.txt build/web/
+      - uses: actions/upload-pages-artifact@v4
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        with:
+          path: build/web
+
+  deploy:
+    needs: build
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v4
+        id: deployment

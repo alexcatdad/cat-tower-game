@@ -1,0 +1,43 @@
+{
+ "description": "Balance report: how the scripted players fare on the reference seed under the shipping definitions. These expectations moved out of the gating tests (tests/run.gd) because they depend on tuning and on the heuristic player; `just balance-report` prints them and never fails on them. Widen the sample with --seeds 1-32 for the aggregate.",
+ "sweep": {"modes": ["standard", "v1"], "strategies": ["baseline", "balanced", "defense", "economy", "basic", "idle"], "seeds": [42]},
+ "expect": [
+  {
+   "name": "Baseline seed 42 wins all fifteen waves on three floors",
+   "mode": "standard", "strategy": "baseline", "seed": 42,
+   "summary": {"outcome": "VICTORY", "waves": 15, "floors": 3}
+  },
+  {
+   "name": "Baseline seed 42 lasts 24,000 to 36,000 ticks",
+   "mode": "standard", "strategy": "baseline", "seed": 42,
+   "summary": {"ticks": [24000, 36000]}
+  },
+  {
+   "name": "Baseline seed 42 sees the boss destroy equipment and occupy the Nap Spot",
+   "mode": "standard", "strategy": "baseline", "seed": 42,
+   "events": {"boss_destroyed": 1, "boss_occupies": 1}
+  },
+  {
+   "name": "The undefended tower fails seed 42",
+   "mode": "standard", "strategy": "idle", "seed": 42,
+   "summary": {"outcome": "FAILURE", "comfort": 0}
+  },
+  {
+   "name": "Balanced seed 42 wins",
+   "mode": "standard", "strategy": "balanced", "seed": 42, "summary": {"outcome": "VICTORY"}
+  },
+  {
+   "name": "Defense seed 42 wins",
+   "mode": "standard", "strategy": "defense", "seed": 42, "summary": {"outcome": "VICTORY"}
+  },
+  {
+   "name": "Economy seed 42 wins",
+   "mode": "standard", "strategy": "economy", "seed": 42, "summary": {"outcome": "VICTORY"}
+  },
+  {
+   "name": "V1 baseline seed 42 reaches victory on the fifth floor",
+   "mode": "v1", "strategy": "baseline", "seed": 42,
+   "summary": {"outcome": "VICTORY", "waves": 25, "floors": 5}
+  }
+ ]
+}

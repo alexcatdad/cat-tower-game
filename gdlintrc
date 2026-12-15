@@ -1,0 +1,8 @@
+# gdlint (gdtoolkit 4.5) settings; unset options keep their defaults.
+# Run through `just fmt` / the pre-commit hook (`just setup-hooks`).
+disable:
+- class-definitions-order
+- max-returns
+- max-public-methods
+max-file-lines: 2000
+max-line-length: 100

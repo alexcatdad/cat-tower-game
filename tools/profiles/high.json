@@ -1,0 +1,392 @@
+{
+ "description": "Every numeric combat and economy definition multiplied by eight (probabilities capped at 100%), a 500-wave endurance campaign. Campaigns must still end in a valid terminal state. Replaces tools/extreme_tuning.py --profile high.",
+ "sweep": {
+  "modes": [
+   "endurance"
+  ],
+  "strategies": [
+   "baseline",
+   "idle"
+  ],
+  "seeds": [
+   42
+  ],
+  "command_limit": 100000
+ },
+ "definitions": {
+  "combat.BOSS_LOAD": 72,
+  "combat.BOSS_STAGE_TICKS": 3840,
+  "combat.BOSS_STAMINA": 17600,
+  "combat.CLIMB_WALL_PERCENT": 3200,
+  "combat.DAMAGE_PER_LEVEL": 16,
+  "combat.DUSTBALL_REWARD_FISH": 96,
+  "combat.DUSTBALL_SPAWN_TICK": 11536,
+  "combat.DUSTBALL_SPLIT_COUNT": 24,
+  "combat.ENDURANCE_BOSS_STAMINA": 60000,
+  "combat.ENDURANCE_ENEMY_DEBUTS": {
+   "beetle": 128,
+   "crawler": 248
+  },
+  "combat.ENDURANCE_FINAL_WAVE": 500,
+  "combat.ENEMIES": {
+   "beetle": {
+    "ability": {
+     "burrow": {
+      "every": 48,
+      "tiles": 16
+     }
+    },
+    "cost": 24,
+    "hp": 80,
+    "injury_percent": 40,
+    "leak": 64,
+    "stride": 96
+   },
+   "bunny": {
+    "ability": {
+     "split": {
+      "count": 16
+     }
+    },
+    "cost": 8,
+    "hp": 56,
+    "injury_percent": 16,
+    "leak": 56,
+    "stride": 144
+   },
+   "crawler": {
+    "ability": {
+     "settle_in": {
+      "drain": 16,
+      "interval": 160
+     }
+    },
+    "cost": 56,
+    "hp": 336,
+    "injury_percent": 100,
+    "leak": 136,
+    "stride": 352
+   },
+   "dust_mote": {
+    "hp": 16,
+    "injury_percent": 8,
+    "leak": 16,
+    "stride": 144
+   },
+   "gecko": {
+    "cost": 24,
+    "hp": 112,
+    "injury_percent": 48,
+    "leak": 72,
+    "stride": 208
+   },
+   "great_dustball": {
+    "hp": 680,
+    "injury_percent": 100,
+    "leak": 200,
+    "on_death": {
+     "split": {
+      "count": 24
+     }
+    },
+    "stride": 216
+   },
+   "moth": {
+    "cost": 16,
+    "hp": 64,
+    "leak": 48,
+    "stride": 112
+   },
+   "mouse": {
+    "ability": {
+     "sprint": {
+      "every": 32,
+      "speed_percent": 2400
+     }
+    },
+    "cost": 16,
+    "hp": 88,
+    "injury_percent": 32,
+    "leak": 72,
+    "stride": 192
+   },
+   "raccoon": {
+    "cost": 32,
+    "hp": 160,
+    "injury_percent": 64,
+    "leak": 96,
+    "stride": 248
+   },
+   "shielded": {
+    "ability": {
+     "shield_wall": {
+      "behind_tiles": 8,
+      "reduction_percent": 100
+     }
+    },
+    "armor": {
+     "rookie_penalty": 40
+    },
+    "cost": 40,
+    "hp": 208,
+    "injury_percent": 80,
+    "leak": 112,
+    "stride": 264
+   },
+   "squirrel": {
+    "cost": 24,
+    "hp": 96,
+    "injury_percent": 24,
+    "steals_fish": 24,
+    "stride": 128
+   }
+  },
+  "combat.GECKO_DEBUT": 72,
+  "combat.MOTH_DEBUT": 40,
+  "combat.NAP_DRAIN": 24,
+  "combat.NAP_INTERVAL": 160,
+  "combat.POWER_EXTRA_DAMAGE": 40,
+  "combat.RAID_GROUPS": {
+   "2": [
+    [
+     75,
+     0,
+     68
+    ],
+    [
+     94,
+     74,
+     90
+    ],
+    [
+     100,
+     94,
+     100
+    ]
+   ],
+   "3": [
+    [
+     64,
+     0,
+     60
+    ],
+    [
+     84,
+     67,
+     79
+    ],
+    [
+     96,
+     84,
+     94
+    ],
+    [
+     100,
+     96,
+     100
+    ]
+   ]
+  },
+  "combat.RESISTANCE": {
+   "academy": 48,
+   "ballista": 64,
+   "cannon": 48,
+   "cardboard": 64,
+   "infirmary": 48,
+   "kitchen": 40,
+   "mine": 16,
+   "ranger": 32,
+   "sling": 40,
+   "toy": 32,
+   "wall": 80,
+   "wrapper": 16
+  },
+  "combat.ROOKIE_SHIELD_PENALTY": 40,
+  "combat.SPAWN_WINDOW": 11520,
+  "combat.SQUIRREL_DEBUT": 48,
+  "combat.V1_CHONKINATOR_STAMINA": 11600,
+  "combat.V1_CRAWLER_DEBUT": 24,
+  "combat.VACUUM_APPROACH_TICKS": 2400,
+  "combat.VACUUM_CHARGE_TICKS": 800,
+  "combat.VACUUM_CORD_DRAIN_INTERVAL": 320,
+  "combat.VACUUM_RECOVERY_TICKS": 640,
+  "combat.VACUUM_STAMINA": 15200,
+  "combat.VACUUM_SUCTION_DRAIN": 24,
+  "combat.VACUUM_SUCTION_INTERVAL": 160,
+  "combat.VACUUM_SUCTION_TICKS": 1120,
+  "combat.VETERAN_EXTRA_ACCURACY": 88,
+  "combat.VETERAN_EXTRA_DAMAGE": 48,
+  "combat.VETERAN_EXTRA_INTERVAL": 40,
+  "combat.WAVE_BUDGET_BASE": 152,
+  "combat.WAVE_BUDGET_PER_WAVE": 24,
+  "combat.WEAPONS": {
+   "ballista": {
+    "accuracy_percent": 100,
+    "damage": 144,
+    "interval_ticks": 240,
+    "range_tiles": 40
+   },
+   "cannon": {
+    "accuracy_percent": 100,
+    "damage": 72,
+    "interval_ticks": 128,
+    "range_tiles": 24
+   },
+   "sling": {
+    "accuracy_percent": 100,
+    "damage": 48,
+    "interval_ticks": 80,
+    "range_tiles": 16
+   }
+  },
+  "economy.BUFF_DURATION": {
+   "power": 2080,
+   "slow": 2560
+  },
+  "economy.COMFORT_MILESTONE": 64,
+  "economy.COMFORT_MILESTONES": [
+   64,
+   160,
+   320
+  ],
+  "economy.COMFORT_MILESTONE_GAP_GROWTH": 64,
+  "economy.COMFORT_MILESTONE_NEXT_GAP": 240,
+  "economy.ELEMENTS": {
+   "academy": {
+    "station": {
+     "interval": 18400
+    }
+   },
+   "ballista": {
+    "route_threat": {
+     "base": 8,
+     "per_level": 8
+    }
+   },
+   "bouncer": {
+    "holds": {
+     "capacity": 16,
+     "damage": 40,
+     "interval": 96
+    }
+   },
+   "cannon": {
+    "route_threat": {
+     "base": 8,
+     "per_level": 8
+    }
+   },
+   "cardboard": {
+    "station": {
+     "bonus": [
+      {
+       "every": 32,
+       "output": "relocate"
+      }
+     ],
+     "interval": 8800
+    }
+   },
+   "kitchen": {
+    "station": {
+     "interval": 7200
+    }
+   },
+   "lure": {
+    "on_enter": [
+     {
+      "effect": "distract",
+      "per_level": 160,
+      "recharge": 640
+     }
+    ],
+    "route_cost": {
+     "base": 32,
+     "per_level": 8
+    }
+   },
+   "mine": {
+    "on_enter": [
+     {
+      "base": 112,
+      "effect": "damage_area",
+      "per_level": 40,
+      "radius": 8,
+      "recharge": 336
+     }
+    ],
+    "route_cost": {
+     "base": 32,
+     "per_level": 8
+    }
+   },
+   "ranger": {
+    "station": {
+     "interval": 10000
+    }
+   },
+   "sling": {
+    "route_threat": {
+     "base": 8,
+     "per_level": 8
+    }
+   },
+   "toy": {
+    "station": {
+     "bonus": [
+      {
+       "every": 16,
+       "output": "slow"
+      }
+     ],
+     "interval": 11600
+    }
+   },
+   "wrapper": {
+    "boss_contact_damage": 144,
+    "route_cost": {
+     "base": 32,
+     "per_level": 8
+    },
+    "tile_speed": {
+     "base": 440,
+     "min": 200,
+     "per_level": -64
+    }
+   }
+  },
+  "economy.INFIRMARY_TICKS": 3600,
+  "economy.INITIAL_CAPACITY": 64,
+  "economy.LURE_DELAY_PER_LEVEL": 160,
+  "economy.LURE_RECHARGE": 640,
+  "economy.MAX_EQUIPMENT_LEVEL": 24,
+  "economy.PRICES": {
+   "academy": 72,
+   "ballista": 88,
+   "bouncer": 64,
+   "cannon": 56,
+   "cardboard": 56,
+   "infirmary": 48,
+   "kitchen": 64,
+   "lure": 40,
+   "mine": 32,
+   "ranger": 48,
+   "sling": 48,
+   "toy": 64,
+   "wall": 32,
+   "wrapper": 24
+  },
+  "economy.RECOVERY_TICKS": 7200,
+  "economy.REROLL_PRICE": 24,
+  "economy.RESERVE_LAPSE_WAVES": 16,
+  "economy.RESERVE_LIMIT": 16,
+  "economy.STORAGE_MILESTONE": 96,
+  "economy.STORAGE_UPGRADE_COSTS": [
+   24,
+   40,
+   64
+  ],
+  "economy.STORAGE_UPGRADE_SLOTS": 16,
+  "economy.VETERAN_XP": 96
+ }
+}

@@ -1,0 +1,14 @@
+{
+ "description": "Play 100 V1 floors twice with normal enemy scaling, starting crew and comfort. Boost defenders so the campaign reaches the last floor.",
+ "sweep": {"modes": ["v1"], "strategies": ["defense"], "seeds": [137], "repeat": true, "command_limit": 100000},
+ "definitions": {
+  "combat.V1_FINAL_WAVE": 500,
+  "combat.WEAPONS": {"*": {"damage": 500, "interval_ticks": 3, "range_tiles": 18}}
+ },
+ "expect": [
+  {
+   "name": "All 100 floors resolve, including the final Vacuum",
+   "summary": {"outcome": "VICTORY", "waves": 500, "total_waves": 500, "floors": 100}
+  }
+ ]
+}

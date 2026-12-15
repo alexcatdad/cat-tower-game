@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# Format and style checks on the staged GDScript and Python files. Install: just setup-hooks.
+# Fix what it reports with: just fmt
+set -eu
+gd=$(git diff --cached --name-only --diff-filter=ACMR -- '*.gd')
+py=$(git diff --cached --name-only --diff-filter=ACMR -- '*.py')
+[ -z "$gd" ] || { gdformat --check $gd && gdlint $gd; }
+[ -z "$py" ] || { ruff format --force-exclude --check $py && ruff check --force-exclude $py; }

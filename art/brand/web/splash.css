@@ -1,0 +1,61 @@
+/* Keep the stitched title intact across phone and tablet aspect ratios. */
+#status {
+	--art: url("splash-portrait.webp");
+	background: #692d43;
+	overflow: hidden;
+}
+
+#status::before {
+	content: "";
+	position: absolute;
+	inset: -8%;
+	background: var(--art) center / cover;
+	filter: blur(24px);
+}
+
+#status::after {
+	content: "";
+	position: absolute;
+	inset-inline: 0;
+	height: min(100%, 180vw);
+	background: var(--art) center / cover no-repeat;
+}
+
+@media (max-aspect-ratio: 5/9) {
+	#status::after {
+		mask-image: linear-gradient(transparent, black 5% 94%, transparent);
+	}
+}
+
+#status-splash {
+	display: none;
+}
+
+#status-progress {
+	z-index: 1;
+	appearance: none;
+	top: calc(50% + min(34vh, 61vw));
+	bottom: auto;
+	width: min(56vw, 29vh);
+	height: 16px;
+	border: 2px solid #ffe4af;
+	border-radius: 999px;
+	padding: 2px;
+	background: #462036;
+	box-shadow: 0 3px 6px #32132c88;
+	overflow: hidden;
+}
+
+#status-progress::-webkit-progress-bar {
+	background: transparent;
+}
+
+#status-progress::-webkit-progress-value {
+	background: #ffce69;
+	border-radius: 999px;
+}
+
+#status-progress::-moz-progress-bar {
+	background: #ffce69;
+	border-radius: 999px;
+}
