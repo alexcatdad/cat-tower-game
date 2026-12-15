@@ -28,7 +28,7 @@ const USE_NOTE := {
 }
 
 const CONSUMABLE_TEXT := {
-	"power": "Each weapon hit deals +%d damage. Stack up to %d times. Use again to refresh.",
+	"power": "+%d per hit. Stack up to %d Kitchen treats. Each use restarts the timer.",
 	"slow": "Use while a crowd approaches. Enemies walk at %d%% speed. The main bosses ignore it.",
 	"comfort": "Refills the Nap Spot’s comfort immediately. Save it until comfort drops.",
 	"salmon_nigiri":
@@ -129,7 +129,7 @@ static func describe(kind: String) -> String:
 			body = body % _duration(CombatData.LASER_CHASE_TICKS)
 		if EconomyData.BUFF_DURATION.has(kind):
 			var ticks: int = EconomyData.BUFF_DURATION[kind]
-			body += " Lasts %s." % _duration(ticks)
+			body += " Lasts %s of game time." % _duration(ticks)
 		return "%s\n%s" % [name, body]
 	var traits := EconomyData.element(kind)
 	var label: String = traits.get("label", name)

@@ -42,6 +42,7 @@ var sfx := Sfx.new()
 var room := Backdrop.new()
 var tower := TowerView.new()
 static var _rearranged := false
+static var _guide_new_run := false
 var story := Story.new()
 var passage := preload("res://game/view/floor_passage.gd").new()
 var sound := Button.new()
@@ -189,6 +190,9 @@ func _ready() -> void:
 	):
 		_rearranged = false
 		story.present(session)
+	elif _guide_new_run:
+		_guide()
+	_guide_new_run = false
 	_start_telemetry()
 	# Review aid: CAT_TOWER_COMMANDS is a JSON array of commands sent before the first frame.
 	# Review aid: CAT_TOWER_GRANT=kind,kind puts one of each in storage, so they can be placed.
@@ -223,6 +227,7 @@ func _process(delta: float) -> void:
 	if session == null:
 		return
 	rig.steady = not hud.picked.is_empty() or session.phase() == "FLOOR_CHOICE"
+	board.coaching = hud.coaching
 	board.selected_id = hud.selected.id if hud.selected != null else -1
 	var pan_pixels := rig.pan * rig.base_zoom * rig.zoom_factor
 	room.pan_pixels = pan_pixels
@@ -245,7 +250,9 @@ func _process(delta: float) -> void:
 		var previous := _fitted_phase
 		_fitted_phase = session.phase()
 		scout.hide()
-		context_button.text = "Play data" if _fitted_phase == "PAUSED" else "Scout"
+		context_button.text = "Help" if ScoutReport.can_guide(session.view()) else "Scout"
+		if _fitted_phase == "PAUSED":
+			context_button.text = "Play data"
 		# The foreground leaf would hide the layout captions while a floor is being chosen.
 		foreground.visible = (
 			SHOW_FOREGROUND and _fitted_phase != "FLOOR_CHOICE" and _view == "wave"
@@ -534,7 +541,7 @@ func _on_cell_tapped(cell: int) -> void:
 		if not board.can_place(cell):
 			var floor_state := board.current_floor()
 			if floor_state != null and floor_state.goal == cell:
-				hud.toast("Keep the Nap Spot clear. Pick a lit tile beside it.")
+				hud.toast("Keep the Nap Spot clear. Pick any lit tile.")
 			else:
 				hud.toast("Pick a lit tile for %s." % Hud._name(hud.picked))
 			return
@@ -586,6 +593,7 @@ func _story_choice(action: String) -> void:
 		hud.toast("Could not save the new tower. Check your storage.")
 		return
 	_log_ui(action)
+	_guide_new_run = action == "fresh"
 	_rearranged = action == "human_prestige"
 	get_tree().reload_current_scene.call_deferred()
 

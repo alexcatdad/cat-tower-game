@@ -665,11 +665,16 @@ static func first_wave_guide() -> void:
 	var hud := Hud.new()
 	hud.bind(Session.new(game))
 	hud.start_guide()
+	hud.send({"op": "start_wave"})
+	check(game.state_hash() == before, "the guide prevents a start with no defender")
 	var skip := _button(hud, "Skip")
 	check(skip != null, "the opening lesson can be skipped")
 	if skip != null:
 		skip.pressed.emit()
-	check(hud.tab == "shop", "skipping returns to the shop")
+	check(hud.tab == "shop" and not hud.coaching, "skipping restores normal controls")
+	hud.start_guide()
+	hud.open_tab("shop")
+	check(hud.coaching, "opening Shop keeps the guide active")
 	hud.start_guide()
 	var pick := _button(hud, "Pick Cannon")
 	if pick != null:
@@ -677,9 +682,14 @@ static func first_wave_guide() -> void:
 	check(hud.picked == "cannon", "the lesson selects a real inventory item")
 	check(game.state_hash() == before, "guidance never spends fish or places a defender")
 	hud.send({"op": "place", "kind": "cannon", "cell": 83})
-	check(_button(hud, "Open shop") != null, "one crewed defender finishes the lesson")
+	check(Hud.FirstWave.defense(game.s).x == 1, "the placed Cannon has a kitten on duty")
 	hud.send({"op": "start_wave"})
-	check(hud.tab == "shop", "the guide gives way to normal controls")
+	check(game.s.phase == "COMBAT" and hud.tab == "shop", "the first wave starts with a crew")
+	for wave: int in [2, 3, 4, 5, 6, 7]:
+		var state := Scenario.at_wave(wave, Run.V1_RULES).s
+		check(Scout.can_guide(state) == (wave <= 6), "guide covers the first descent")
+		var hint := Hud.FirstWave.planning(state, "", "shop", 0)
+		check(hint.is_empty() == (wave > 6), "wave %d planning guidance" % wave)
 	hud.free()
 
 

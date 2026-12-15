@@ -140,7 +140,7 @@ func _proceed() -> void:
 		_clock = 0.0
 		_heading.text = "Paws downstairs!"
 		_line.text = (
-			"Wind-up mice are climbing the tower! "
+			"Dust bunnies and mice are climbing! "
 			+ "Defend your bed and take back all %s floors." % _floors
 		)
 		_primary.text = "Defend the nap"

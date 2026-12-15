@@ -53,7 +53,7 @@ func _ready() -> void:
 	_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_body.add_theme_font_size_override("font_size", 18)
 	_scroll.add_child(_body)
-	_practice.text = "Guide my first wave"
+	_practice.text = "Guide me on the board"
 	_practice.custom_minimum_size.y = 48
 	_practice.pressed.connect(hide)
 	_practice.pressed.connect(guide_requested.emit)
@@ -84,8 +84,12 @@ func _layout() -> void:
 	_panel.position = (size - _panel.size) / 2
 
 
+static func can_guide(s: RunState) -> bool:
+	return s.ruleset.id == Rulesets.V1 and s.prestige_generation == 0 and s.wave <= 6
+
+
 func present(session: Session, details := "") -> void:
-	_practice.visible = session.view().wave == 1
+	_practice.visible = can_guide(session.view())
 	var preview := session.run.preview
 	var boss: String = preview.get("boss", "")
 	_heading.text = "Wave %d  ·  %s" % [session.view().wave, boss if boss else "Scout report"]
@@ -97,6 +101,8 @@ func present(session: Session, details := "") -> void:
 		_body.text += "\n" + details
 	_report = _body.text
 	_help.text = "How to play"
+	if _practice.visible and not preview.has("boss"):
+		_toggle_help()
 	_scroll.scroll_vertical = 0
 	_layout()
 	show()

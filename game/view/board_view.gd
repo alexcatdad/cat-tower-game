@@ -139,6 +139,7 @@ var floor_index := -1
 ## battle camera: the grid, shops shuttered.
 var village := false
 var stacked_choices := false
+var coaching := false
 var _guide: Array = []
 ## The legal cells of the picked kind, from the session's place action, and what they were read for.
 var _legal_key: Array = []
@@ -156,6 +157,7 @@ var selected_id := -1
 var hud_top := 0.0
 var _route_key: Array = []
 var _route_cells: Array[int] = []
+var _route_next: Dictionary[int, int] = {}
 ## The most hit points each enemy id has been seen with, for its health bar.
 var _max_hp: Dictionary[int, int] = {}
 var rug_cell := -1
@@ -164,13 +166,15 @@ var rug_targets: Dictionary[int, String] = {}
 ## The kind chosen from storage, shown as a hint on free tiles; empty when none.
 var placing := "":
 	set(value):
+		if placing != value:
+			_touch_preview = -1
 		placing = value
 		clear_rug()
 ## Tiles a picked consumable can be used on, lit while it waits for a tap.
 var use_cells: Dictionary[int, bool] = {}
 var moving_kind := ""
-## The board cell under the mouse, or -1: where a picked weapon's range is previewed.
 var _hover_cell := -1
+var _touch_preview := -1
 ## Whether the last tap was a touch, and whether it hit the tile the previous touch previewed.
 var tapped_by_touch := false
 var touch_repeat := false
@@ -417,6 +421,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		touch_repeat = tapped_by_touch and cell == _hover_cell
 		if tapped_by_touch:
 			_hover_cell = cell
+			_touch_preview = cell if not touch_repeat else -1
 			queue_redraw()
 		cell_tapped.emit(cell)
 		get_viewport().set_input_as_handled()
@@ -721,8 +726,6 @@ func _scouted_entry() -> int:
 	return -1
 
 
-## The enemy routes from each entrance to the Nap Spot as a trail of small dots. Recomputed only
-## when the floor's layout changes.
 func _draw_routes(floor_state: FloorState) -> void:
 	var boss := session.run.preview.has("boss")
 	var gate := _scouted_entry() if boss else -1
@@ -739,6 +742,7 @@ func _draw_routes(floor_state: FloorState) -> void:
 	if key != _route_key:
 		_route_key = key
 		_route_cells = []
+		_route_next.clear()
 		var paths := Board.routes(
 			floor_state, 100, session.run.ruleset.weapons_block_path, not boss
 		)
@@ -747,14 +751,17 @@ func _draw_routes(floor_state: FloorState) -> void:
 				continue
 			var mode := "climb" if boss else "basic"
 			var path: Array = paths.get("%s:%d" % [mode, entry], [])
-			for cell: int in path:
+			for index in path.size():
+				var cell: int = path[index]
+				var next: int = path[index + 1] if index + 1 < path.size() else cell
+				if Board.distance(cell, next, floor_state.width) == 1:
+					_route_next[cell] = next
 				if (
 					cell != floor_state.goal
-					and not floor_state.entries.has(cell)
-					and not _route_cells.has(cell)
+					and cell not in floor_state.entries
+					and cell not in _route_cells
 				):
 					_route_cells.append(cell)
-	# During a wave the route stays as a faint trail under the enemies.
 	var alpha := 0.35 if session.phase() == "COMBAT" else 1.0
 	for cell: int in _route_cells:
 		var spot := Iso.cell_to_screen(cell, floor_state.width)
@@ -1305,6 +1312,8 @@ func _draw() -> void:
 		_draw_rug_preview(floor_state)
 	elif not cord_available():
 		_draw_landmark_captions(floor_state)
+	if coaching and session.view().wave == 1 and session.phase() == "CONCLAVE" and not village:
+		_draw_coaching(floor_state)
 	if (
 		selected_id >= 0
 		and session.phase() == "CONCLAVE"
@@ -1589,6 +1598,47 @@ func route_coverage(cell: int, kind: String) -> int:
 		if Board.distance(cell, step, width) <= reach:
 			count += 1
 	return count
+
+
+func _draw_coaching(floor_state: FloorState) -> void:
+	for element in floor_state.elements:
+		if element.cell >= 0 and CombatData.WEAPONS.has(element.kind):
+			return
+	if placing.is_empty() and use_cells.is_empty() and selected_id < 0:
+		for cell: int in _route_next:
+			var start := position_of(cell, floor_state)
+			var end := position_of(_route_next[cell], floor_state)
+			var progress := fposmod(_clock * 0.8 - float(cell) * 0.22, 1.0)
+			var at := start.lerp(end, progress)
+			var ahead := start.direction_to(end)
+			var across := ahead.orthogonal()
+			var chevron := PackedVector2Array(
+				[at - (ahead - across) * 8.0, at + ahead * 9.0, at - (ahead + across) * 8.0]
+			)
+			var alpha := sin(PI * progress)
+			draw_polyline(chevron, Color(Plush.INK, alpha), 10.0, true)
+			draw_polyline(chevron, Color(AMBER, alpha), 5.0, true)
+		return
+	if placing != "cannon":
+		return
+	var legal := _legal_cells(floor_state)
+	if legal.is_empty():
+		return
+	var recommended: int = legal.keys().reduce(
+		func(best: int, cell: int) -> int:
+			return cell if route_coverage(cell, placing) > route_coverage(best, placing) else best
+	)
+	var preview := _touch_preview == _hover_cell and legal.has(_touch_preview)
+	var target := _touch_preview if preview else recommended
+	var at := position_of(target, floor_state)
+	var rim := Iso.diamond(at, 7.0)
+	rim.append(rim[0])
+	var pulse := 1.0 if preview else 0.86 + 0.14 * sin(_clock * 5.0)
+	var teal := Color("71f4df", pulse)
+	draw_polyline(rim, Plush.INK, 12.0, true)
+	draw_polyline(rim, teal, 6.0, true)
+	if target == recommended:
+		preload("res://game/view/first_wave.gd").draw_star(self, at + Vector2(45, -12), teal)
 
 
 ## The build phase on a floor with lanes: the picked kind's legal cells lit (free lots for a

@@ -2,6 +2,8 @@
 
 The first campaign starts at the top. Clear five waves on each of five floors. After a floor is clear, defenders go back into storage with their upgrades for free. Production stations stay on their floors.
 
+The optional guide follows the first Cannon placement and the first five waves through redeploying on wave 6. With the guide on, starting the first wave requires a crewed defender. Opening the shop keeps guidance active. Skip returns to normal controls. During planning on waves 1–6, Help can reopen the guide.
+
 The starting defaults are two kittens, one Cannon, a Kitchen and seven fish. The first three shops offer a starter weapon alongside traps, then stations. Rerolls draw from the full catalog. Human prestige remixes the opening.
 
 The first wave on a newly reclaimed level uses 68% of its regular budget by default. Chonkinator appears on wave 10 with 1,200 base stamina. If you have no Laser Pointer, the game gives you one free for that wave. Use it once Chonkinator is on the board. The Vacuum appears on wave 25.

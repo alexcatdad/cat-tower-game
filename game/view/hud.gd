@@ -37,6 +37,7 @@ const WaveCounters = preload("res://game/view/wave_counters.gd")
 const Board = preload("res://sim/board.gd")
 const EconomyData = preload("res://definitions/economy.gd")
 const Economy = preload("res://sim/economy.gd")
+const FirstWave = preload("res://game/view/first_wave.gd")
 const Guide = preload("res://game/guide.gd")
 const TowerData = preload("res://definitions/tower.gd")
 const Session = preload("res://game/session.gd")
@@ -574,7 +575,9 @@ func _process(delta: float) -> void:
 	if session.phase() == "CONCLAVE" and view == "wave":
 		var prep := ScoutReport.chonkinator_prep(s)
 		var moving: bool = selected != null and using.get("op") == "relocate"
-		if Board.weapon_range(selected.kind if moving else picked, 0) > 0:
+		if coaching and s.wave == 1 and not moving and picked == "cannon":
+			status = FirstWave.planning(s, picked, tab, 0)
+		elif Board.weapon_range(selected.kind if moving else picked, 0) > 0:
 			status = "Gold rings cover the bed"
 			if not session.run.preview.has("boss"):
 				status = "Numbers count path tiles in range · Gold guards the bed"
@@ -592,8 +595,12 @@ func _process(delta: float) -> void:
 			status = prep
 		elif session.run.preview.has("boss"):
 			status = _boss_hint
+		elif coaching and s.wave <= 6:
+			status = FirstWave.planning(
+				s, picked, tab, ScoutReport.bed_guards(s.floors[-1]) if s.wave == 4 else 0
+			)
 		elif s.wave == 1:
-			status = _opening_hint(s)
+			status = FirstWave.planning(s, picked, tab, 0)
 		elif s.wave == 2:
 			status = "Cardboard makes scrap for upgrades · Academy recruits kittens"
 		elif s.wave == 3:
@@ -627,17 +634,6 @@ func _process(delta: float) -> void:
 						status = "Suction · Watch your nap comfort!"
 		if boss.kind != "boss" and boss.hp > 0 and ItemCard.refresh_power(s):
 			status = "Power fading · Tap Power to refresh!"
-	if coaching and view == "wave" and s.wave == 1 and session.phase() == "COMBAT":
-		status = "Kittens fire automatically  ·  Watch comfort"
-	if coaching and s.wave == 2 and session.phase() == "CONCLAVE":
-		coaching = false
-		toast(
-			(
-				"Wave 1 clear! Shop or upgrade a defender."
-				if portrait
-				else "Wave 1 clear! Spend fish in the shop or tap a defender to upgrade."
-			)
-		)
 	if selected != null and session.phase() == "CONCLAVE":
 		status = ItemCard.selected_note(selected, s)
 		if status.is_empty():
@@ -645,7 +641,9 @@ func _process(delta: float) -> void:
 	elif view == "floor" and not picked.is_empty() and EconomyData.is_station(picked):
 		status = "%s · Tap a free stitched lot" % _name(picked)
 	elif session.phase() == "COMBAT" and s.combat.boss == null:
-		if s.consumables.get("salmon_nigiri", 0) > 0 and s.buff_until("salmon_nigiri") <= s.tick:
+		if coaching and s.wave == 1:
+			status = "Watch kittens fire · Try 2× speed or Pause"
+		elif s.consumables.get("salmon_nigiri", 0) > 0 and s.buff_until("salmon_nigiri") <= s.tick:
 			for enemy in s.combat.enemies:
 				if enemy.kind in ["moth", "beetle"]:
 					status = "Salmon Nigiri lets all weapons hit flyers and burrowers"
@@ -665,7 +663,6 @@ func _process(delta: float) -> void:
 func _action_key(s: RunState) -> String:
 	if s.combat == null:
 		return "%s|%d|%s" % [session.phase(), s.fish, s.shop]
-	# Fish awards change the counter, but never the wave's usable items.
 	var key := "%s|%d" % [session.phase(), s.consumables.hash()]
 	if s.consumables.get("comfort", 0) > 0:
 		key += "|%s" % (s.comfort < TowerData.MAX_COMFORT)
@@ -673,22 +670,6 @@ func _action_key(s: RunState) -> String:
 		var boss := s.combat.boss
 		key += "|%s|%d|%s|%s" % [boss.stage, boss.floor, boss.chase_left > 0, boss.defeated]
 	return key
-
-
-func _opening_hint(s: RunState) -> String:
-	if not picked.is_empty():
-		return "Place %s on a lit tile" % _name(picked)
-	var empty := ""
-	for element in s.floors[-1].elements:
-		if EconomyData.is_manned(element.kind):
-			if element.kitten >= 0:
-				return "Kitten on duty! Start wave 1"
-			empty = element.kind
-	if not empty.is_empty():
-		return "Select %s to assign a kitten" % _name(empty)
-	if s.inventory.get("cannon", 0) > 0:
-		return "Protect the nap! Pick a Cannon below"
-	return "Pick a defender to protect the nap"
 
 
 func _row() -> HFlowContainer:
@@ -723,8 +704,6 @@ func _button(
 		button.icon = icon
 	button.disabled = disabled
 	button.custom_minimum_size = Vector2(0, TOUCH_MIN if portrait or is_mobile() else 44.0)
-	# Every button spans the column and wraps a long label, so rows never reflow as labels
-	# change between screens.
 	button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	button.custom_minimum_size.x = _column_width()
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -733,7 +712,6 @@ func _button(
 	row.add_child(button)
 
 
-## The small badge for a command (art/export/app/command_icons), or null when there is none.
 func _command_icon(op: String) -> Texture2D:
 	if op.is_empty():
 		return null
@@ -759,7 +737,7 @@ func _rebuild() -> void:
 	if crew.visible and (selected != crew._post or session.phase() != "CONCLAVE"):
 		crew.hide()
 	var s := session.view()
-	if tab == "guide" and (s.wave != 1 or view != "wave" or session.phase() != "CONCLAVE"):
+	if tab == "guide" and (s.wave > 6 or view != "wave" or s.phase != "CONCLAVE"):
 		tab = "shop"
 	_shown_key = _action_key(s)
 	_clocks.clear()
@@ -783,13 +761,11 @@ func _rebuild() -> void:
 	if conclave and session.run.preview.has("boss"):
 		_boss_hint = "%s · %s" % [session.run.preview.boss, ScoutReport.bed_advice(s)]
 	_actions = [] if map_only else session.actions(true, _floor())
-	# The hotbar: tiles, then the main button and speeds (beside them, or under them on a phone).
 	var bar := HBoxContainer.new()
 	bar.add_theme_constant_override("separation", 10)
 	bar.alignment = BoxContainer.ALIGNMENT_CENTER
 	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_dock.add_child(bar)
-	# One row of tiles that scrolls sideways when it is wider than the window.
 	if s.phase != _shelf_phase:
 		_shelf_phase = s.phase
 		_shelf_offset = 0
@@ -799,7 +775,6 @@ func _rebuild() -> void:
 	shelf.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 	shelf.mouse_filter = Control.MOUSE_FILTER_PASS
 	bar.add_child(shelf)
-	# Room above and to the right of the tiles, so the count badges on their corners show whole.
 	var pad := MarginContainer.new()
 	pad.add_theme_constant_override("margin_top", 9)
 	pad.add_theme_constant_override("margin_right", 7)
@@ -823,7 +798,6 @@ func _rebuild() -> void:
 			bar.add_child(_separator())
 		controls.custom_minimum_size.x = 170.0
 		bar.add_child(controls)
-		# A steady width: tiles from the left, controls at the right; a long row widens it.
 		bar.alignment = BoxContainer.ALIGNMENT_END
 		shelf.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		_hotbar.custom_minimum_size.x = 0.0
@@ -835,7 +809,6 @@ func _rebuild() -> void:
 			offers += 0 if kind.is_empty() else 1
 		var packs := _pack_ups(s)
 		var dares := _challenges()
-		# A pop-up with nothing left in it (the last pack up done) gives way to the shop.
 		if (tab == "pack" and packs.is_empty()) or (tab == "challenges" and dares.is_empty()):
 			tab = "shop"
 		_tab_tile(
@@ -854,7 +827,6 @@ func _rebuild() -> void:
 		_storage_rows.clear()
 		if s.phase == "COMBAT":
 			_battle_items(tray, s)
-	# The cord adds a second action beside Pause without shifting the items or speed keys.
 	var primary := HBoxContainer.new()
 	primary.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	controls.add_child(primary)
@@ -890,12 +862,13 @@ func _rebuild() -> void:
 			main_button.set_meta("label", _label(action))
 			main_button.custom_minimum_size = Vector2(0.0, TOUCH_MIN if portrait else 60.0)
 			main_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			if op == "start_wave" and coaching and s.wave == 1 and FirstWave.defense(s).x > 0:
+				main_button.add_child(Plush.ring())
 			if not unplug or op == "unplug":
 				Plush.primary(main_button)
 			var small := unplug and not portrait
 			main_button.add_theme_font_size_override("font_size", 16 if small else 20)
 			Plush.centre_group(main_button, 0.0 if small else 30.0 if portrait else 34.0)
-		# In the build phase the rest (such as expand storage) costs fish, so it sits with the shop.
 		elif not conclave or tab == "shop":
 			_button(row, _label(action), _send.bind(action), false, op, _op_tip(op))
 	primary.visible = primary.get_child_count() > 0
@@ -998,17 +971,14 @@ func _separator() -> Control:
 	return line
 
 
-## The pressed frame and a warm tint, for the view on screen, the current speed and an open shop.
 func _light(button: Button) -> void:
 	button.add_theme_stylebox_override("normal", button.get_theme_stylebox("pressed"))
 	button.add_theme_stylebox_override("hover", button.get_theme_stylebox("pressed"))
 	button.self_modulate = Color(1.0, 0.95, 0.74)
 
 
-## Opens a build-phase pop-up ("shop", "pack" or "challenges"), or closes it when it is open.
 func open_tab(name: String) -> void:
 	if tab == "guide":
-		coaching = false
 		guide_closed.emit.call_deferred()
 	_pack_page = 0
 	if view == "tower":
@@ -1097,7 +1067,6 @@ func _tile(
 			state, Plush.key(Plush.HONEY if lit else Plush.CREAM, state, 7.0)
 		)
 	button.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
-	# A tile that cannot be used dims its cubby and picture, never its count.
 	if disabled:
 		button.self_modulate = Color(0.95, 0.87, 0.92, 0.98)
 	if lit:
@@ -1178,7 +1147,7 @@ func _battle_items(tray: Control, s: RunState) -> void:
 			false,
 			("%d left" if phone_power else "×%d") % count,
 			_item_description(kind),
-			false,
+			coaching and s.wave == 2 and kind == "power" and not disabled,
 			_name(kind) if disabled else _label(choice)
 		)
 		var clock := Label.new()
@@ -1236,10 +1205,9 @@ func _storage_tiles(tray: Control, s: RunState) -> void:
 			locked,
 			"×%d" % count,
 			_item_description(kind, reason, lock_tip),
-			kind == picked,
+			kind == picked or (coaching and FirstWave.highlight(s, kind, picked)),
 			("> " if kind == picked else "") + _name(kind)
 		)
-		# An item with nowhere to go on the newest floor is tinted; its tip says why.
 		if not reason.is_empty():
 			tile.self_modulate = Color(1.0, 0.8, 0.8)
 
@@ -1299,7 +1267,6 @@ func _build_panels(fish: int, packs: Array[Dictionary], dares: Array[Dictionary]
 				else "%s is at its top level." % name
 			)
 		)
-		# The price makes this label wider than the column, so it wraps inside it.
 		var upgrade: Button = row.get_child(row.get_child_count() - 1)
 		upgrade.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		upgrade.custom_minimum_size = Vector2(_column_width(), 56.0 if portrait else 64.0)
@@ -1319,13 +1286,14 @@ func _build_panels(fish: int, packs: Array[Dictionary], dares: Array[Dictionary]
 	_pop = POP_TILE.y if portrait else POP_TILE.x
 	match tab:
 		"guide":
-			preload("res://game/view/first_wave.gd").panel(
+			FirstWave.panel(
 				s,
 				picked,
 				_heading,
 				_column_width() * (2 if portrait else 1),
 				_pick.bind("cannon"),
-				open_tab.bind("shop")
+				_skip_guide,
+				ScoutReport.bed_guards(s.floors[-1]) if s.wave == 4 else 0
 			)
 		"shop":
 			_shop_tiles(s, fish)
@@ -1334,6 +1302,11 @@ func _build_panels(fish: int, packs: Array[Dictionary], dares: Array[Dictionary]
 		"challenges":
 			_challenge_tiles(dares)
 	_pop = 1.0
+
+
+func _skip_guide() -> void:
+	coaching = false
+	open_tab("shop")
 
 
 func start_guide() -> void:
@@ -1954,6 +1927,12 @@ func _label(action: Dictionary) -> String:
 
 
 func _send(command: Dictionary) -> void:
+	if coaching and command.op == "start_wave" and session.view().wave == 1:
+		if FirstWave.defense(session.view()).x == 0:
+			toast("Place a crewed defender first, or Skip the guide.")
+			if tab != "guide":
+				start_guide()
+			return
 	if (
 		shown_floor >= 0
 		and command.op in ["place", "upgrade", "assign", "demolish"]
