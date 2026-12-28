@@ -97,25 +97,6 @@ jobs:
           name: dist
           path: build/cloudflare
           if-no-files-found: error
-      - uses: actions/upload-pages-artifact@v4
-        if: matrix.suite == 'verify' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
-        with:
-          path: build/web
-
-  deploy:
-    needs: build
-    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - uses: actions/deploy-pages@v4
-        id: deployment
 
   cloudflare:
     needs: build
@@ -125,3 +106,14 @@ jobs:
     uses: alexcatdad/ci-actions/.github/workflows/cloudflare-static-deploy.yml@c8565961b888546c821d30fdb06c484a2c71ff3e
     with:
       worker-name: cat-tower-game
+
+  legacy-pages:
+    needs: cloudflare
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: alexcatdad/ci-actions/.github/workflows/pages-redirect.yml@c8565961b888546c821d30fdb06c484a2c71ff3e
+    with:
+      destination: https://cat-tower-game.escu.dev
