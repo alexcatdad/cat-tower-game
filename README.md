@@ -1,6 +1,6 @@
 # Cat Tower
 
-[Play Cat Tower in your browser](https://alexcatdad.github.io/cat-tower-game/)
+[Play Cat Tower in your browser](https://cat-tower-game.escu.dev/)
 
 Your kitten wakes up at the top of a shaking tower. Reclaim five floors across 25 waves. When you clear a floor, your defenders return to storage for free with their upgrades intact.
 
