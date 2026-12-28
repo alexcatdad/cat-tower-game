@@ -75,11 +75,12 @@ package-mac:
 
 # Export the single-threaded web build to build/web/ (needs the web_nothreads export templates).
 # Serve the folder as static files; it needs no special headers.
-package-web:
+# Pass a new directory to also stage a copy with 24 MiB asset parts.
+package-web static_dir="":
     mkdir -p build/web
     touch build/.gdignore
     godot --headless --path . --export-release "Web" build/web/index.html
-    python3 tools/cache_web_assets.py build/web/index.html
+    python3 tools/cache_web_assets.py build/web/index.html "$1"
 
 # Export, sign with the hardened runtime, notarize and staple the macOS build into
 # build/release/CatTower-<version>.zip. The identity and notary profile come from the environment

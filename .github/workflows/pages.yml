@@ -69,7 +69,7 @@ jobs:
             replay.json
             balance.json
       - name: Export browser game
-        if: matrix.suite == 'verify' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
+        if: matrix.suite == 'verify' && github.event_name != 'schedule'
         run: |
           curl -fsSL --retry 3 "$GODOT_RELEASE/Godot_v4.7.2-stable_export_templates.tpz" -o "$RUNNER_TEMP/templates.tpz"
           echo "f298490b8d44d934be425a5a65a51bf15f422428b229a06a6e11d9ffea248011  $RUNNER_TEMP/templates.tpz" | sha256sum -c -
@@ -77,7 +77,7 @@ jobs:
           mkdir -p "$templates"
           unzip -j "$RUNNER_TEMP/templates.tpz" templates/web_nothreads_release.zip -d "$templates"
           trap 'tail -80 "$RUNNER_TEMP/export.log"' ERR
-          just package-web > "$RUNNER_TEMP/export.log" 2>&1
+          just package-web build/cloudflare > "$RUNNER_TEMP/export.log" 2>&1
           for file in index.html index.js index.pck index.wasm splash.css splash-portrait.webp; do
             test -s "build/web/$file"
           done
@@ -85,6 +85,18 @@ jobs:
             curl -fsSL --retry 3 "https://raw.githubusercontent.com/godotengine/godot/4.7.2-stable/$file" -o "build/web/GODOT_$file"
           done
           cp art/brand/OFL.txt build/web/
+          cp build/web/{GODOT_LICENSE.txt,GODOT_COPYRIGHT.txt,OFL.txt} build/cloudflare/
+          cd build/cloudflare
+          for file in index.wasm index.pck; do
+            printf '%s\n' "$file".* | sort -V | xargs cat | cmp - "../web/$file"
+          done
+          test -z "$(find . -size +26214400c -print -quit)"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: matrix.suite == 'verify' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
+        with:
+          name: dist
+          path: build/cloudflare
+          if-no-files-found: error
       - uses: actions/upload-pages-artifact@v4
         if: matrix.suite == 'verify' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
         with:
@@ -104,3 +116,12 @@ jobs:
     steps:
       - uses: actions/deploy-pages@v4
         id: deployment
+
+  cloudflare:
+    needs: build
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
+    permissions:
+      contents: write
+    uses: alexcatdad/ci-actions/.github/workflows/cloudflare-static-deploy.yml@c8565961b888546c821d30fdb06c484a2c71ff3e
+    with:
+      worker-name: cat-tower-game
